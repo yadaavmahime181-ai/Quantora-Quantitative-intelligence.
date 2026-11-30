@@ -63,7 +63,7 @@ export default function NewBusinessPage() {
         city: form.city || null,
         state: form.state || null,
         country: form.country || null,
-        currency: "USD",
+        currency: "INR",
         stage: "Startup",
       };
       const res = await API.post("/businesses", payload);
@@ -222,7 +222,7 @@ export default function NewBusinessPage() {
       <div style={{ marginBottom: 28 }}>
         <h1 className="q-page-title">Add Your Business</h1>
         <p className="q-page-subtitle">
-          Just the essentials — you'll upload your sales data next, and can edit details later.
+          Just the essentials — you&apos;ll upload your sales data next, and can edit details later.
         </p>
       </div>
 

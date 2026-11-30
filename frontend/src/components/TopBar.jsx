@@ -4,38 +4,78 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Bell, Search, ChevronDown, Building2, Plus, Check } from "lucide-react";
 import { useSelector } from "react-redux";
+import API from "@/config/api";
 
 const BREADCRUMBS = {
-  "/dashboard":          ["Dashboard"],
-  "/businesses":         ["Business", "Businesses"],
-  "/idea-flow":          ["Business", "Startup Ideas"],
-  "/analytics":          ["Intelligence", "Analytics"],
-  "/analytics/revenue":  ["Intelligence", "Analytics", "Revenue"],
-  "/analytics/customers":["Intelligence", "Analytics", "Customers"],
-  "/ai-doctor":          ["Intelligence", "AI Business Doctor"],
-  "/actions":            ["Intelligence", "Next Best Actions"],
-  "/predictions":        ["Intelligence", "Predictions"],
-  "/risks":              ["Intelligence", "Risk Radar"],
-  "/opportunities":      ["Intelligence", "Opportunity Radar"],
-  "/simulator":          ["Intelligence", "Decision Simulator"],
-  "/customers":          ["Customers", "Customers"],
-  "/products":           ["Customers", "Products"],
-  "/goals":              ["Strategy", "Goals"],
-  "/market":             ["Strategy", "Market Intelligence"],
+  "/dashboard": ["Dashboard"],
+  "/growth": ["Modules", "Growth & Optimization"],
+  "/analytics/ml": ["Modules", "Data Analytics & Visualization"],
+  "/ideas": ["Modules", "New Business Analysis", "Saved projects"],
+  "/businesses": ["Business", "Businesses"],
+  "/idea-flow": ["Modules", "New Business Analysis"],
+  "/analytics": ["Intelligence", "Analytics"],
+  "/analytics/revenue": ["Intelligence", "Analytics", "Revenue"],
+  "/analytics/customers": ["Intelligence", "Analytics", "Customers"],
+  "/ai-doctor": ["AI Business Analyst"],
+  "/actions": ["Intelligence", "Next Best Actions"],
+  "/predictions": ["Intelligence", "Predictions"],
+  "/risks": ["Intelligence", "Risk Radar"],
+  "/opportunities": ["Intelligence", "Opportunity Radar"],
+  "/simulator": ["Intelligence", "Decision Simulator"],
+  "/customers": ["Customers", "Customers"],
+  "/products": ["Customers", "Products"],
+  "/goals": ["Strategy", "Goals"],
+  "/market": ["Strategy", "Market Intelligence"],
   "/investor-readiness": ["Strategy", "Investor Readiness"],
-  "/reports":            ["Reporting", "Reports"],
-  "/notifications":      ["Notifications"],
-  "/profile":            ["Profile"],
-  "/settings":           ["Settings"],
+  "/reports": ["Reporting", "Reports"],
+  "/notifications": ["Notifications"],
+  "/profile": ["Profile"],
+  "/settings": ["Settings"],
 };
 
+const SEARCH_ITEMS = [
+  { label: "Dashboard", icon: "🏠", path: "/dashboard", keywords: "home overview" },
+  { label: "New Business Analysis", icon: "💡", path: "/idea-flow", keywords: "idea startup feasibility market location competitor break even roi" },
+  { label: "Saved Business Ideas", icon: "🗂️", path: "/ideas", keywords: "projects reports feasibility" },
+  { label: "Growth & Optimization", icon: "📈", path: "/growth", keywords: "health score risk inventory expenses action plan forecast" },
+  { label: "Data Analytics & Visualization", icon: "📊", path: "/analytics/ml", keywords: "upload dataset csv excel charts data quality kpi" },
+  { label: "AI Business Analyst", icon: "🤖", path: "/ai-doctor", keywords: "chat ask question assistant doctor" },
+  { label: "Sales Analytics", icon: "🧾", path: "/analytics", keywords: "sales revenue" },
+  { label: "Risk Radar", icon: "⚠️", path: "/risks", keywords: "risk" },
+  { label: "Predictions", icon: "🔮", path: "/predictions", keywords: "forecast" },
+  { label: "Decision Simulator", icon: "🔀", path: "/simulator", keywords: "what if scenario price" },
+  { label: "Businesses", icon: "🏢", path: "/businesses", keywords: "company switch" },
+  { label: "Profile", icon: "👤", path: "/profile", keywords: "account" },
+  { label: "Settings", icon: "⚙️", path: "/settings", keywords: "preferences" },
+];
+
 export default function TopBar() {
-  const router   = useRouter();
+  const router = useRouter();
   const pathname = usePathname();
   const [showSearch, setShowSearch] = useState(false);
+  const [query, setQuery] = useState("");
   const searchRef = useRef(null);
 
-  const crumbs = BREADCRUMBS[pathname] || [pathname?.replace("/","") || "Dashboard"];
+  const crumbs = BREADCRUMBS[pathname]
+    || (pathname?.startsWith("/ideas/") ? ["Modules", "New Business Analysis", "Report"] : null)
+    || [(pathname?.replace("/", "") || "Dashboard").replace(/[-/]/g, " ").replace(/^\w/, (c) => c.toUpperCase())];
+
+  // Real logged-in user — redux auth state first, /auth/me as fallback
+  const authUser = useSelector((s) => s?.auth?.user);
+  const [me, setMe] = useState(null);
+  useEffect(() => {
+    if (authUser?.name || authUser?.email) return;
+    let alive = true;
+    API.get("/auth/me")
+      .then((res) => { if (alive) setMe(res.data?.user || null); })
+      .catch(() => { });
+    return () => { alive = false; };
+  }, [authUser?.name, authUser?.email]);
+
+  const userName = authUser?.name || me?.name || "";
+  const userEmail = authUser?.email || me?.email || "";
+  const displayName = userName ? userName.split(/\s+/)[0] : (userEmail ? userEmail.split("@")[0] : "Account");
+  const initials = ((userName || userEmail || "?").split(/[\s@.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2) || "?").toUpperCase();
 
   useEffect(() => {
     const handler = (e) => {
@@ -80,7 +120,7 @@ export default function TopBar() {
           }}
         >
           <Search size={14} />
-          <span>Search...</span>
+          <span className="q-hide-mobile">Search...</span>
           <span style={{
             fontSize: "0.6875rem", fontWeight: 600, color: "var(--q-text-4)",
             background: "var(--q-surface-3)", padding: "1px 5px", borderRadius: 4,
@@ -120,8 +160,9 @@ export default function TopBar() {
             background: "linear-gradient(135deg,#8B1A1A,#C0392B)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: "0.8125rem", fontWeight: 700, color: "#fff",
-          }}>I</div>
-          <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--q-text-1)" }}>Iqra</span>
+          }}
+          >{initials}</div>
+          <span className="q-hide-mobile" style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--q-text-1)" }}>{displayName}</span>
           <ChevronDown size={13} style={{ color: "var(--q-text-4)" }} />
         </button>
       </div>
@@ -146,6 +187,15 @@ export default function TopBar() {
               <Search size={18} style={{ color: "var(--q-text-4)", flexShrink: 0 }} />
               <input
                 ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const hit = SEARCH_ITEMS.find((it) => `${it.label} ${it.keywords}`.toLowerCase().includes(query.toLowerCase()));
+                    if (hit) { router.push(hit.path); setShowSearch(false); setQuery(""); }
+                  }
+                }}
+                aria-label="Search pages"
                 placeholder="Search pages, features, actions..."
                 style={{
                   flex: 1, border: "none", outline: "none", fontSize: "1rem",
@@ -154,15 +204,8 @@ export default function TopBar() {
               />
               <kbd style={{ fontSize: "0.75rem", color: "var(--q-text-4)", background: "var(--q-surface-2)", padding: "2px 6px", borderRadius: 4 }}>Esc</kbd>
             </div>
-            <div style={{ padding: "8px 0" }}>
-              {[
-                { label: "Dashboard", icon: "🏠", path: "/dashboard" },
-                { label: "AI Business Doctor", icon: "🤖", path: "/ai-doctor" },
-                { label: "Analytics", icon: "📊", path: "/analytics" },
-                { label: "Risk Radar", icon: "⚠️", path: "/risks" },
-                { label: "Decision Simulator", icon: "🔀", path: "/simulator" },
-                { label: "Reports", icon: "📄", path: "/reports" },
-              ].map(item => (
+            <div style={{ padding: "8px 0", maxHeight: 360, overflowY: "auto" }}>
+              {SEARCH_ITEMS.filter((it) => !query || `${it.label} ${it.keywords}`.toLowerCase().includes(query.toLowerCase())).map(item => (
                 <button
                   key={item.path}
                   onClick={() => { router.push(item.path); setShowSearch(false); }}

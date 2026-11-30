@@ -71,7 +71,10 @@ STANDARD_FIELDS = {
     "product",
     "category",
     "sub_category",
-    "region"
+    "region",
+    "time",
+    "quantity",
+    "cost"
 }
 
 
@@ -107,7 +110,40 @@ COLUMN_MAPPING = {
         "Net Profit",
         "Net_Profit",
         "Profit Value",
-        "Profit_Value"
+        "Profit_Value",
+        "Gross Profit",
+        "Gross_Profit",
+        "Gross profit",
+        "gross_profit"
+    ],
+
+    "cost": [
+        "Cost Amount",
+        "Cost_Amount",
+        "cost_amount",
+        "COGS",
+        "Cost of Goods Sold",
+        "Cost",
+        "Unit Cost",
+        "Cost Price"
+    ],
+
+    "quantity": [
+        "Quantity",
+        "Qty",
+        "quantity",
+        "Units",
+        "Units Sold",
+        "Qty Sold"
+    ],
+
+    "time": [
+        "Order Time",
+        "Order_Time",
+        "order_time",
+        "Time",
+        "OrderTime",
+        "Transaction Time"
     ],
 
     "order_id": [
@@ -136,16 +172,20 @@ COLUMN_MAPPING = {
     ],
 
     "product": [
-        "Product ID",
+        # Name variants first — product names are preferred over SKU/ID codes
+        # for display analytics. ID variants remain as fallback.
         "Product Name",
-        "Product_ID",
         "Product_Name",
-        "Item ID",
         "Item Name",
-        "Item_ID",
         "Item_Name",
+        "Menu Item",
+        "Menu_Item",
         "Product",
-        "Item"
+        "Item",
+        "Product ID",
+        "Product_ID",
+        "Item ID",
+        "Item_ID"
     ],
 
     "category": [
@@ -180,7 +220,11 @@ COLUMN_MAPPING = {
         "Geographic Region",
         "Area",
         "Territory",
-        "Location"
+        "Location",
+        "City",
+        "city",
+        "City Name",
+        "Branch"
     ]
 }
 
@@ -200,7 +244,10 @@ OPTIONAL_FIELDS = {
     "product",
     "category",
     "sub_category",
-    "region"
+    "region",
+    "time",
+    "quantity",
+    "cost"
 }
 
 
@@ -221,26 +268,25 @@ def normalize_column_name(column):
 
 
 # 11. Find Matching Fields
+# Aliases are evaluated in COLUMN_MAPPING order — the first alias that matches
+# any dataset column wins. This lets us prefer e.g. "Product Name" over
+# "Product ID" for the standard `product` field regardless of column order.
 def find_matching_fields(data):
     dataset_columns = get_dataset_columns(data)
+    normalized_columns = {
+        column: normalize_column_name(column)
+        for column in dataset_columns
+    }
     matched_fields = {}
 
     for standard_field, possible_names in COLUMN_MAPPING.items():
-
-        normalized_possible_names = [
-            normalize_column_name(name)
-            for name in possible_names
-        ]
-
-        for column in dataset_columns:
-
-            normalized_column = normalize_column_name(
-                column
-            )
-
-            if normalized_column in normalized_possible_names:
-
-                matched_fields[standard_field] = column
+        for alias in possible_names:
+            normalized_alias = normalize_column_name(alias)
+            for column in dataset_columns:
+                if normalized_columns[column] == normalized_alias:
+                    matched_fields[standard_field] = column
+                    break
+            if standard_field in matched_fields:
                 break
 
     return matched_fields
@@ -336,6 +382,18 @@ def standardize_data_types(data):
     if "profit" in data.columns:
         data["profit"] = pd.to_numeric(
             data["profit"],
+            errors="coerce"
+        )
+
+    if "cost" in data.columns:
+        data["cost"] = pd.to_numeric(
+            data["cost"],
+            errors="coerce"
+        )
+
+    if "quantity" in data.columns:
+        data["quantity"] = pd.to_numeric(
+            data["quantity"],
             errors="coerce"
         )
 

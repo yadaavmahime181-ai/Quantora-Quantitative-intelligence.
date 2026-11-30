@@ -43,6 +43,14 @@ from Module_8.visualization_rendering import prepare_visualization_data
 from Module_9.live_refresh_alerting import generate_alerts
 from Module_10.business_insights import generate_business_insights
 
+# ── Quantora unified engine (Modules 1-3 of the product spec) ────────────────
+SERVICE_DIR = Path(__file__).parent
+if str(SERVICE_DIR) not in sys.path:
+    sys.path.insert(0, str(SERVICE_DIR))
+from engine.canonical import DatasetError, read_any, split_workbook  # noqa: E402
+from engine.feasibility import evaluate as evaluate_feasibility  # noqa: E402
+from engine.run import analyze_bytes  # noqa: E402
+
 # ── App ───────────────────────────────────────────────────────────────────────
 app = FastAPI(
     title="Quantora ML Service",
@@ -170,32 +178,74 @@ def _detect_anomalies_with_records(df: pd.DataFrame):
 
 
 def _load_df_from_upload(file_bytes: bytes, filename: str) -> pd.DataFrame:
-    """Load a DataFrame from raw bytes based on file extension."""
-    ext = Path(filename).suffix.lower()
-    buf = io.BytesIO(file_bytes)
-    if ext == ".csv":
-        return pd.read_csv(buf)
-    elif ext in (".xlsx", ".xls"):
-        return pd.read_excel(buf)
-    elif ext == ".json":
-        return pd.read_json(buf)
-    elif ext == ".parquet":
-        return pd.read_parquet(buf)
-    raise ValueError(f"Unsupported file type: {ext}")
+    """Load the transactions table from CSV / Excel (multi-sheet aware) / JSON."""
+    tx, _ = split_workbook(read_any(file_bytes, filename))
+    return tx
 
 
 # ── Health check ──────────────────────────────────────────────────────────────
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "quantora-ml"}
+    return {"status": "ok", "service": "quantora-ml", "engine": "2.0.0"}
+
+
+CURRENCY_SYMBOLS = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "AED": "AED ", "SAR": "SAR ", "PKR": "Rs "}
+
+
+def _run_engine(raw_bytes, filename, currency, sup_bytes=None, sup_name=None):
+    sup = (sup_bytes, sup_name) if sup_bytes and sup_name else None
+    return analyze_bytes(raw_bytes, filename, CURRENCY_SYMBOLS.get((currency or "").upper(), ""), sup)
+
+
+@app.post("/analyze")
+async def analyze_dataset(
+    file: UploadFile = File(...),
+    supplementary: UploadFile | None = File(default=None),
+    currency: str = Form(default="INR"),
+):
+    """Quantora engine only: data quality, health score, risks, sales, products,
+    inventory, marketing, customers, expenses, financials, forecasts,
+    comparisons, action plan and automated insights."""
+    raw = await file.read()
+    sup = await supplementary.read() if supplementary else None
+    try:
+        return JSONResponse(content=_run_engine(raw, file.filename or "upload.csv", currency, sup, supplementary.filename if supplementary else None))
+    except DatasetError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.post("/feasibility")
+async def feasibility(payload: dict):
+    """New Business / New Project feasibility analysis (JSON in, JSON out)."""
+    try:
+        return JSONResponse(content=evaluate_feasibility(payload or {}))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 # ── Full ML pipeline ──────────────────────────────────────────────────────────
 
+def _engine_only(engine_result, filename, business_id, user_id, err):
+    """Response when only the Quantora engine succeeded (legacy pipeline failed)."""
+    s = engine_result["summary"]
+    return JSONResponse(content={
+        "status": "success", "engine": engine_result,
+        "meta": {"business_id": business_id, "user_id": user_id, "filename": filename,
+                 "total_records": engine_result["data_profile"]["rows_received"],
+                 "cleaned_records": engine_result["data_profile"]["rows_analyzed"]},
+        "kpis": {"total_revenue": s["total_revenue"], "customer_count": s["customers"],
+                 "profit_margin": s["gross_margin_pct"], "average_order_value": s["avg_order_value"]},
+        "legacy_error": str(err), "processed_at": pd.Timestamp.now().isoformat(),
+        "charts": {}, "alerts": [], "insights": {}, "anomaly_summary": {}, "anomaly_records": [],
+    })
+
+
 @app.post("/process")
 async def process_dataset(
     file: UploadFile = File(...),
+    supplementary: UploadFile | None = File(default=None),
+    currency: str = Form(default="INR"),
     business_id: str = Form(default=""),
     user_id: str = Form(default=""),
     region: str = Form(default=""),
@@ -212,17 +262,20 @@ async def process_dataset(
     """
     raw_bytes = await file.read()
     filename  = file.filename or "upload.csv"
+    sup_bytes = await supplementary.read() if supplementary else None
 
-    # ── M1: Ingest & schema validation ───────────────────────────────────────
+    # ── Quantora engine (authoritative; raises a readable 422 on bad data) ───
+    try:
+        engine_result = _run_engine(raw_bytes, filename, currency, sup_bytes, supplementary.filename if supplementary else None)
+    except DatasetError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    # ── Legacy dashboard pipeline (Smart-Business-Dashboard M1-M10) ──────────
     try:
         raw_df = _load_df_from_upload(raw_bytes, filename)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Cannot read file: {exc}")
-
-    try:
         schema = validate_schema(raw_df)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=f"Schema validation failed: {exc}")
+    except Exception as exc:
+        return _engine_only(engine_result, filename, business_id, user_id, exc)
 
     df = standardize_column_names(raw_df, schema["matched_fields"])
     df = standardize_data_types(df)
@@ -231,16 +284,16 @@ async def process_dataset(
     try:
         cleaned_df, cleaning_report = clean_data(df)
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Data cleaning failed: {exc}")
+        return _engine_only(engine_result, filename, business_id, user_id, f"Data cleaning failed: {exc}")
 
     if cleaned_df.empty:
-        raise HTTPException(status_code=422, detail="Dataset is empty after cleaning.")
+        return _engine_only(engine_result, filename, business_id, user_id, "Dataset is empty after cleaning.")
 
     # ── M3: KPIs ──────────────────────────────────────────────────────────────
     try:
         kpis = calculate_all_kpis(cleaned_df)
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"KPI calculation failed: {exc}")
+        return _engine_only(engine_result, filename, business_id, user_id, f"KPI calculation failed: {exc}")
 
     # Serialise KPIs early — contains pandas Series that need conversion
     kpis_json = _to_serialisable(kpis)
@@ -263,7 +316,7 @@ async def process_dataset(
     try:
         anomaly_summary, anomaly_records = _detect_anomalies_with_records(cleaned_df)
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Anomaly detection failed: {exc}")
+        return _engine_only(engine_result, filename, business_id, user_id, f"Anomaly detection failed: {exc}")
 
     # ── M6: Cross-module aggregator ───────────────────────────────────────────
     module_outputs = None
@@ -405,6 +458,7 @@ async def process_dataset(
         },
         "trend_error": trend_error,
         "module_outputs": module_outputs,
+        "engine": engine_result,
     }
 
     return JSONResponse(content=payload)

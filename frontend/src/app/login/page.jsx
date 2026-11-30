@@ -1,4 +1,5 @@
 "use client";
+import useMounted from "@/lib/useMounted";
 import { useState, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { loginUser } from "@/config/redux/action/authAction";
@@ -27,9 +28,7 @@ export default function Login() {
   const [showPwd,  setShowPwd]  = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState("");
-  const [mounted,  setMounted]  = useState(false);
-
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
 
   const submit = async (e) => {
     e.preventDefault();

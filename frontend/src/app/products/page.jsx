@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import API from "@/config/api";
 import { Package, Plus, Search, TrendingUp, Info } from "lucide-react";
 
@@ -9,22 +10,25 @@ const CATEGORY_COLORS = ["#2563EB", "#059669", "#D97706", "#7C3AED", "#DC2626", 
 
 export default function ProductsPage() {
   const router = useRouter();
-  const { isDemo, selected } = useBusiness();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const { isDemo, selected, metrics } = useBusiness();
+  // Result keyed by business id: switching business never shows stale data
+  const [result, setResult] = useState({ id: null, data: null });
+  const data = result.id === selected?.id ? result.data : null;
+  const loading = Boolean(selected?.id) && !isDemo && result.id !== selected?.id;
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
 
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
   const fmt = (v) => `${currency} ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
   useEffect(() => {
     if (!selected?.id || isDemo) return;
-    setLoading(true);
-    API.get(`/businesses/${selected.id}/products`)
-      .then((res) => setData(res.data))
-      .catch(() => setData({ error: true }))
-      .finally(() => setLoading(false));
+    let alive = true;
+    const id = selected.id;
+    API.get(`/businesses/${id}/products`)
+      .then((res) => alive && setResult({ id, data: res.data }))
+      .catch(() => alive && setResult({ id, data: { error: true } }));
+    return () => { alive = false; };
   }, [selected?.id, isDemo]);
 
   const products = useMemo(() => {

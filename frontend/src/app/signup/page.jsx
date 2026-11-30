@@ -40,7 +40,7 @@ export default function Signup() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.password.length < 6) { setError("Password must be at least 6 characters."); return; }
+    if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) { setError("Password must be at least 8 characters and include a letter and a number."); return; }
     if (form.password !== form.confirm) { setError("Passwords do not match."); return; }
     if (!agreed) { setError("Please accept the terms to continue."); return; }
     setLoading(true); setError("");
@@ -151,7 +151,7 @@ export default function Signup() {
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#374151", marginBottom: 6 }}>Password</label>
               <div style={{ position: "relative" }}>
-                <input style={{ ...inputStyle, paddingRight: 44 }} type={showPwd ? "text" : "password"} placeholder="Min. 6 characters" value={form.password} onChange={e => set("password", e.target.value)} required
+                <input style={{ ...inputStyle, paddingRight: 44 }} type={showPwd ? "text" : "password"} placeholder="Min. 8 characters, letters + numbers" value={form.password} onChange={e => set("password", e.target.value)} required
                   onFocus={e => e.target.style.borderColor = "#2563eb"}
                   onBlur={e => e.target.style.borderColor = "#e2e8f0"}
                 />
@@ -182,7 +182,7 @@ export default function Signup() {
                 </button>
               </div>
               {form.confirm && form.confirm !== form.password && (
-                <p style={{ fontSize: "0.8125rem", color: "#ef4444", marginTop: 5 }}>Passwords don't match</p>
+                <p style={{ fontSize: "0.8125rem", color: "#ef4444", marginTop: 5 }}>Passwords don&apos;t match</p>
               )}
             </div>
 

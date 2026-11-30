@@ -19,7 +19,9 @@ import DatasetUpload from "../models/datasetUpload.model.js";
 import MlResult from "../models/mlResult.model.js";
 import BusinessRecord from "../models/businessRecord.model.js";
 import BusinessImport from "../models/businessImport.model.js";
+import BusinessKpi from "../models/businessKpi.model.js";
 import { runMLPipeline, runMLFilter, checkMLServiceHealth } from "../services/fastapi.service.js";
+import { parseFile } from "../services/fileParser.service.js";
 import {
   importRecords,
   exportHistoryCsv,
@@ -44,6 +46,97 @@ const asyncHandler = (fn) => (req, res, next) =>
 const findOwnedBusiness = async (businessId, userId) =>
   Business.findOne({ where: { id: businessId, userId } });
 
+const num = (v) => (v == null || isNaN(Number(v)) ? null : Number(v));
+
+const WORKBOOK_EXTS = [".xlsx", ".xls"];
+
+/** Latest uploaded Excel workbook (its Expenses/Marketing/Products sheets enrich analysis). */
+const latestWorkbook = async (businessId, userId) => {
+  const ups = await DatasetUpload.findAll({ where: { businessId, userId }, order: [["createdAt", "DESC"]], limit: 20 });
+  const wb = ups.find((u) => WORKBOOK_EXTS.includes(path.extname(u.originalName || "").toLowerCase()) && u.filePath && fs.existsSync(u.filePath));
+  return wb ? { path: wb.filePath, name: wb.originalName } : null;
+};
+
+/** Turn an ML-service error into { status, message } the UI can show. */
+const mlError = (err) => {
+  const status = err.response?.status;
+  const detail = err.response?.data?.detail;
+  if (status === 422 && detail) return { status: 422, message: typeof detail === "string" ? detail : JSON.stringify(detail) };
+  if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET" || !err.response) {
+    return { status: 503, message: "The analytics engine is not reachable. Start the Python ML service (ml_service, port 8001) and try again." };
+  }
+  return { status: 502, message: `Analytics engine error: ${typeof detail === "string" ? detail : err.message}` };
+};
+
+/**
+ * Persist headline metrics as real columns in business_kpis.
+ * Called after every successful ML run so dashboards/reports can read
+ * revenue, orders, customers, churn-adjacent and quality metrics directly.
+ */
+export const saveBusinessKpi = async ({ businessId, userId, uploadId, mlData, recordsCount }) => {
+  const kpis = mlData?.kpis || {};
+  const ins = mlData?.insights || {};
+  const orders = ins.orders || {};
+  const cust = ins.customer_analytics || {};
+  const prof = ins.profitability || {};
+  const peak = ins.peak_hours || {};
+  const anom = mlData?.anomaly_summary || {};
+  const fc = ins.demand_forecast || {};
+  const hist = fc.history || [];
+  const nextFc = (fc.forecast || [])[0] || null;
+
+  const eng = mlData?.engine || {};
+  const revenue = num(eng.summary?.total_revenue ?? kpis.total_revenue ?? prof.total_revenue);
+  const grossProfit = num(prof.gross_profit ?? prof.total_profit);
+  const totalOrders = num(orders.total_orders);
+  const identifiedCustomers = num(cust.identified_customers);
+  const anomalyPct = num(anom.anomaly_percentage);
+
+  // Composite health score (0–100): data coverage + profitability + stability.
+  // Heuristic — documented so it is never mistaken for an ML model output.
+  let healthScore = num(eng.health?.score);
+  if (healthScore == null && (revenue != null || totalOrders != null)) {
+    healthScore = 40;
+    if (revenue > 0) healthScore += 15;
+    if (grossProfit > 0) healthScore += 15;
+    if ((identifiedCustomers ?? 0) > 0) healthScore += 10;
+    if (anomalyPct != null && anomalyPct < 10) healthScore += 10;
+    if (fc.available) healthScore += 10;
+    healthScore = Math.min(healthScore, 100);
+  }
+
+  await BusinessKpi.create({
+    businessId,
+    userId,
+    uploadId: uploadId ?? null,
+    revenue,
+    cogs: num(prof.total_cogs),
+    grossProfit,
+    netProfit: grossProfit, // gross-profit basis until a net-of-expense model exists
+    profitMarginPct: num(prof.gross_margin_pct ?? prof.profit_margin_pct ?? kpis.profit_margin),
+    totalOrders: totalOrders != null ? Math.round(totalOrders) : null,
+    avgOrderValue: num(orders.avg_order_value ?? kpis.average_order_value),
+    totalQuantity: num(orders.total_quantity),
+    identifiedCustomers: identifiedCustomers != null ? Math.round(identifiedCustomers) : null,
+    walkInOrders: num(cust.walk_in_orders),
+    repeatCustomerRatePct: num(cust.repeat_customer_rate_pct),
+    churnRate: null,
+    peakHour: peak.peak_label ?? null,
+    peakHourOrders: num(peak.peak_orders),
+    bestSeller: ins.best_selling_items?.[0]?.product ?? null,
+    topCategory: ins.category_performance?.[0]?.category ?? null,
+    anomalyCount: num(anom.anomaly_count ?? anom.anomalies_detected),
+    anomalyPct,
+    healthScore,
+    nextForecastRevenue: num(nextFc?.forecast),
+    nextForecastPeriod: nextFc?.period ?? null,
+    recordsCount: recordsCount ?? num(mlData?.meta?.total_records),
+    periodStart: hist[0]?.period ?? null,
+    periodEnd: hist.length ? hist[hist.length - 1].period : (fc.last_actual_period ?? null),
+    processedAt: new Date(),
+  });
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/businesses/:id/ml-upload
 // Upload a CSV/Excel file → call FastAPI → save results to DB
@@ -58,6 +151,12 @@ export const mlUpload = asyncHandler(async (req, res) => {
 
   const business = await findOwnedBusiness(businessId, userId);
   if (!business) return fail(res, "Business not found.", 404);
+
+  const ext = path.extname(req.file.originalname || "").toLowerCase();
+  if (![".csv", ".xlsx", ".xls", ".json"].includes(ext)) {
+    try { fs.unlinkSync(req.file.path); } catch (_) { }
+    return fail(res, `'${ext || "This"}' files can't be analysed. Upload sales data as CSV, Excel (.xlsx/.xls) or JSON.`, 415);
+  }
 
   // ── 1. Record the upload in DB ────────────────────────────────────────────
   const upload = await DatasetUpload.create({
@@ -76,6 +175,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
   // if the ML service is down so history is never lost.
   let importStats = null;
   try {
+    if (ext === ".json") throw Object.assign(new Error("json"), { skip: true });
     const { stats } = await importRecords({
       businessId,
       userId,
@@ -85,9 +185,22 @@ export const mlUpload = asyncHandler(async (req, res) => {
     });
     importStats = stats;
   } catch (err) {
-    console.error("[ML] Record import failed:", err.message);
-    await upload.update({ status: "error", errorMessage: `Record import failed: ${err.message}` });
-    return fail(res, `Failed to store business records: ${err.message}`, 500);
+    if (!err.skip) {
+      console.error("[ML] Record import failed:", err.message);
+      // Not fatal: the ML engine can still analyse the raw file directly.
+    }
+    importStats = { mapped: false, error: err.skip ? null : err.message };
+  }
+
+  // For non-tabular files (e.g. PDF) that can't be normalized into
+  // business_records, persist the parsed content on the upload row.
+  if (!importStats?.mapped) {
+    try {
+      const parsedData = await parseFile(req.file.path);
+      if (parsedData != null) await upload.update({ parsedData });
+    } catch (parseErr) {
+      console.warn("[ML] Parsed-data capture skipped:", parseErr.message);
+    }
   }
 
   // ── 3. Call FastAPI ML service on the FULL accumulated history ─────────────
@@ -106,24 +219,27 @@ export const mlUpload = asyncHandler(async (req, res) => {
     }
   }
 
+  // Workbooks: send the original too so Expenses / Marketing / Products
+  // sheets are used (the history CSV only carries transactions).
+  const supplementary = WORKBOOK_EXTS.includes(ext)
+    ? { path: req.file.path, name: req.file.originalname }
+    : await latestWorkbook(businessId, userId);
+
   let mlData;
   try {
-    mlData = await runMLPipeline(
-      mlFilePath,
-      mlFileName,
-      businessId,
-      userId
-    );
+    mlData = await runMLPipeline(mlFilePath, mlFileName, businessId, userId, {
+      supplementary,
+      currency: business.currency || "INR",
+    });
   } catch (err) {
-    // Mark upload as error but still respond with a helpful message
-    await upload.update({ status: "error", errorMessage: err.message });
-    const detail =
-      err.response?.data?.detail || err.message || "ML service unavailable.";
-    return fail(
-      res,
-      `ML pipeline failed: ${detail}. Records were still stored — fix the ML service and re-upload to regenerate analytics. Ensure the Python FastAPI service is running on port 8001.`,
-      503
-    );
+    const { status, message } = mlError(err);
+    await upload.update({ status: "error", errorMessage: message });
+    if (status === 422 && usedHistory === false) {
+      try { fs.unlinkSync(req.file.path); } catch (_) { }
+    }
+    return fail(res, status === 503 ? `${message} Your records were saved and will be analysed once it is running.` : message, status);
+  } finally {
+    if (usedHistory) { try { fs.unlinkSync(mlFilePath); } catch (_) { } }
   }
 
   // ── 3. Persist ML results ─────────────────────────────────────────────────
@@ -135,7 +251,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
     businessId,
     userId,
     results: mlData,
-    totalRevenue: kpis.total_revenue ?? null,
+    totalRevenue: mlData.engine?.summary?.total_revenue ?? kpis.total_revenue ?? null,
     customerCount: kpis.customer_count ?? null,
     profitMargin: kpis.profit_margin ?? null,
     averageOrderValue: kpis.average_order_value ?? null,
@@ -149,6 +265,12 @@ export const mlUpload = asyncHandler(async (req, res) => {
     status: "done",
     totalRecords: mlData.meta?.total_records ?? null,
     cleanedRecords: mlData.meta?.cleaned_records ?? null,
+  });
+
+  // Persist headline metrics as queryable KPI columns
+  await saveBusinessKpi({
+    businessId, userId, uploadId: upload.id, mlData,
+    recordsCount: importStats?.totalRows ?? mlData.meta?.total_records,
   });
 
   // Also update business record to flag it has an uploaded file
@@ -169,6 +291,85 @@ export const mlUpload = asyncHandler(async (req, res) => {
     },
     data: mlData,
   }, 201);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/businesses/:id/ml-reprocess
+// Re-run the ML pipeline on the FULL accumulated history — no file upload
+// needed. Use this after the ML service was down during an import, or to
+// regenerate analytics from stored records.
+// ─────────────────────────────────────────────────────────────────────────────
+export const mlReprocess = asyncHandler(async (req, res) => {
+  const businessId = req.params.id;
+  const userId = req.user.id;
+
+  const business = await findOwnedBusiness(businessId, userId);
+  if (!business) return fail(res, "Business not found.", 404);
+
+  const stats = await getRecordStats(businessId, userId);
+  if (!stats?.totalRecords) {
+    return fail(res, "No stored business records to process. Upload a data file first.", 404);
+  }
+
+  const historyPath = await exportHistoryCsv(businessId, userId);
+  if (!historyPath || !fs.existsSync(historyPath)) {
+    return fail(res, "Could not export accumulated history for processing.", 500);
+  }
+
+  // Reuse the most recent upload row so MlResult.uploadId stays valid
+  const latestUpload = await DatasetUpload.findOne({
+    where: { businessId, userId },
+    order: [["createdAt", "DESC"]],
+  });
+
+  let mlData;
+  try {
+    mlData = await runMLPipeline(historyPath, `history_${businessId}.csv`, businessId, userId, {
+      supplementary: await latestWorkbook(businessId, userId),
+      currency: business.currency || "INR",
+    });
+  } catch (err) {
+    const { status, message } = mlError(err);
+    return fail(res, message, status);
+  } finally {
+    try { fs.unlinkSync(historyPath); } catch (_) { }
+  }
+
+  if (!latestUpload) {
+    return fail(res, "No dataset upload record found for this business.", 404);
+  }
+
+  const kpis = mlData.kpis || {};
+  const [mlResult] = await MlResult.upsert({
+    uploadId: latestUpload.id,
+    businessId,
+    userId,
+    results: mlData,
+    totalRevenue: mlData.engine?.summary?.total_revenue ?? kpis.total_revenue ?? null,
+    customerCount: kpis.customer_count ?? null,
+    profitMargin: kpis.profit_margin ?? null,
+    averageOrderValue: kpis.average_order_value ?? null,
+    anomalyCount: mlData.anomaly_summary?.anomaly_count ?? null,
+    anomalyPercentage: mlData.anomaly_summary?.anomaly_percentage ?? null,
+    processedAt: new Date(),
+  });
+
+  await saveBusinessKpi({
+    businessId, userId, uploadId: latestUpload.id, mlData,
+    recordsCount: stats.totalRecords,
+  });
+
+  return ok(res, {
+    message: "ML analytics regenerated from accumulated history.",
+    recordsUsed: stats.totalRecords,
+    mlResultId: mlResult.id ?? mlResult?.dataValues?.id,
+    summary: {
+      total_records: mlData.meta?.total_records,
+      cleaned_records: mlData.meta?.cleaned_records,
+      kpis,
+      anomaly_summary: mlData.anomaly_summary,
+    },
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -19,8 +19,10 @@ export const validateRegister = (req, res, next) => {
   if (!email || !EMAIL_RE.test(email)) {
     errors.push("A valid email address is required.");
   }
-  if (!password || password.length < 6) {
-    errors.push("Password must be at least 6 characters.");
+  if (!password || typeof password !== "string" || password.length < 8) {
+    errors.push("Password must be at least 8 characters.");
+  } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    errors.push("Password must contain at least one letter and one number.");
   }
 
   if (errors.length) {

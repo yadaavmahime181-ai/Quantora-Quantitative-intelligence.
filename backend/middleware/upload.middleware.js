@@ -1,39 +1,30 @@
-import multer from "multer";
+import fs from "fs";
 import path from "path";
+import crypto from "crypto";
+import multer from "multer";
+
+const UPLOAD_DIR = process.env.UPLOAD_DIR || "uploads";
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const MAX_MB = Number(process.env.MAX_FILE_SIZE_MB || 25);
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(
-      null,
-      Date.now() + path.extname(file.originalname)
-    );
-  },
+  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
+  // Random name: never trust the client filename on disk
+  filename: (_req, file, cb) =>
+    cb(null, `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${path.extname(file.originalname).toLowerCase()}`),
 });
 
-// Allowed MIME types: PDF, CSV, DOCX, XLSX
-const ALLOWED_MIMES = [
-  "application/pdf",
-  "text/csv",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",       // .xlsx
-  "application/vnd.ms-excel",                                                 // .xls
-  "application/octet-stream",                                                 // fallback some browsers use for xlsx
-];
+export const DATA_EXTS = [".csv", ".xlsx", ".xls", ".json"];
+const ALLOWED_EXTS = [...DATA_EXTS, ".pdf", ".docx"];
 
-const fileFilter = (req, file, cb) => {
+const fileFilter = (_req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
-  const allowedExts = [".pdf", ".csv", ".docx", ".xlsx", ".xls"];
-
-  if (ALLOWED_MIMES.includes(file.mimetype) || allowedExts.includes(ext)) {
-    cb(null, true);
-  } else {
-    cb(new Error("Only PDF, CSV, DOCX, XLSX files are allowed"), false);
-  }
+  if (ALLOWED_EXTS.includes(ext)) return cb(null, true);
+  const err = new Error(`Unsupported file type '${ext || "unknown"}'. Upload CSV, Excel (.xlsx/.xls) or JSON data files.`);
+  err.status = 415;
+  cb(err, false);
 };
 
-const upload = multer({ storage, fileFilter });
+const upload = multer({ storage, fileFilter, limits: { fileSize: MAX_MB * 1024 * 1024, files: 1 } });
 
-export default upload;
+export default upload;

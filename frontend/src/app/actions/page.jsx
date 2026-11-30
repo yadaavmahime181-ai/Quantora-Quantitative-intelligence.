@@ -1,12 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import { Target, Plus, ArrowRight, Info } from "lucide-react";
 import { useMemo } from "react";
 
 export default function ActionsPage() {
   const router = useRouter();
-  const { isDemo, hasMLData, mlAnalytics, selected } = useBusiness();
+  const { isDemo, hasMLData, mlAnalytics, selected, metrics } = useBusiness();
 
   const actions = useMemo(() => {
     if (isDemo || !hasMLData) return [];
@@ -35,7 +36,7 @@ export default function ActionsPage() {
     );
   }
 
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
 
   return (
     <div className="q-page-shell">

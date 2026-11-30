@@ -18,7 +18,8 @@ const sequelize = new Sequelize(
     },
     dialectOptions: {
       // SSL only needed for remote hosts; disabled for localhost
-      ...(process.env.DB_HOST !== "localhost" && process.env.DB_HOST !== "127.0.0.1"
+      ...(process.env.DB_SSL === "true" ||
+        (process.env.DB_SSL !== "false" && process.env.DB_HOST && !["localhost", "127.0.0.1", "postgres"].includes(process.env.DB_HOST))
         ? { ssl: { require: true, rejectUnauthorized: false } }
         : {}),
     },

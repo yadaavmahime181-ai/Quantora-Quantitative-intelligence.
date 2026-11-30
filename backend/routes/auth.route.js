@@ -5,6 +5,8 @@ import {
   refreshToken,
   logout,
   getMe,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/auth.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { validateRegister, validateLogin } from "../middleware/validate.middleware.js";
@@ -20,6 +22,12 @@ router.post("/login", validateLogin, login);
 
 // POST /api/auth/refresh-token → rotate access + refresh tokens
 router.post("/refresh-token", refreshToken);
+
+// POST /api/auth/forgot-password → email a single-use reset link
+router.post("/forgot-password", forgotPassword);
+
+// POST /api/auth/reset-password  → set a new password with the token
+router.post("/reset-password", resetPassword);
 
 // POST /api/auth/logout
 router.post("/logout", logout);

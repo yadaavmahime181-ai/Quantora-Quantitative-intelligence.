@@ -14,6 +14,14 @@ const NAV = [
   {
     section: "MAIN", items: [
       { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+      { icon: Bot, label: "AI Business Analyst", path: "/ai-doctor", badge: "AI" },
+    ]
+  },
+  {
+    section: "MODULES", items: [
+      { icon: Lightbulb, label: "New Business Analysis", path: "/idea-flow", match: ["/idea-flow", "/ideas"] },
+      { icon: TrendingUp, label: "Growth & Optimization", path: "/growth" },
+      { icon: BarChart3, label: "Data Analytics", path: "/analytics/ml", badge: "ML" },
     ]
   },
   {
@@ -25,24 +33,13 @@ const NAV = [
   },
   {
     section: "INTELLIGENCE", items: [
-      { icon: BarChart3, label: "Analytics", path: "/analytics" },
-      { icon: Zap, label: "ML Analytics", path: "/analytics/ml", badge: "ML" },
-      { icon: Bot, label: "AI Business Doctor", path: "/ai-doctor", badge: "AI" },
-      { icon: TrendingUp, label: "Predictions", path: "/predictions" },
+      { icon: Zap, label: "Sales Analytics", path: "/analytics", exact: true },
+      { icon: Sparkles, label: "Predictions", path: "/predictions" },
       { icon: AlertTriangle, label: "Risk Radar", path: "/risks" },
       { icon: Lightbulb, label: "Opportunity Radar", path: "/opportunities" },
       { icon: Shuffle, label: "Decision Simulator", path: "/simulator" },
       { icon: Globe, label: "Market Intelligence", path: "/market" },
-    ]
-  },
-  {
-    section: "STRATEGY", items: [
       { icon: Flag, label: "Goals", path: "/goals" },
-    ]
-  },
-  {
-    section: "STARTUP", items: [
-      { icon: Zap, label: "Startup Ideas", path: "/idea-flow" },
     ]
   },
 ];
@@ -59,7 +56,12 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   const { selected, businesses, selectBusiness } = useBusiness();
 
   const go = (path) => router.push(path);
-  const isActive = (path) => pathname === path || (path !== "/dashboard" && pathname?.startsWith(path));
+  const isActive = (path, item = {}) => {
+    if (item.exact) return pathname === path;
+    const prefixes = item.match || [path];
+    // A more specific nav entry (e.g. /analytics/ml) wins over its parent
+    return prefixes.some((p) => pathname === p || (p !== "/dashboard" && pathname?.startsWith(p + "/")));
+  };
 
   // Resolve business display name — never hardcode
   const displayName = selected?.businessName || selected?.name || "No business selected";
@@ -124,8 +126,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         {NAV.map(({ section, items }) => (
           <div key={section}>
             {isOpen && <div className="q-nav-section-label">{section}</div>}
-            {items.map(({ icon: Icon, label, path, badge }) => {
-              const active = isActive(path);
+            {items.map((item) => {
+              const { icon: Icon, label, path, badge } = item;
+              const active = isActive(path, item);
               return (
                 <button key={path} onClick={() => go(path)}
                   className={`q-nav-item${active ? " active" : ""}`}

@@ -352,7 +352,7 @@ useEffect(() => {
         {/* AI INSIGHTS */}
         <Card title="🤖 AI Insights">
           {analysis?.insights?.one_liner && (
-            <p className="text-base italic text-white/50 mb-5">"{analysis.insights.one_liner}"</p>
+            <p className="text-base italic text-white/50 mb-5">&quot;{analysis.insights.one_liner}&quot;</p>
           )}
           <div className="grid md:grid-cols-2 gap-4 text-sm">
             <InsightList title="✅ Strengths"     items={analysis?.insights?.strengths}     color="green" />

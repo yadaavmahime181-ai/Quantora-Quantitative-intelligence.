@@ -2,17 +2,23 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useBusiness, NOVAMART_METRICS } from "@/context/BusinessContext";
+import { resolveCurrency } from "@/lib/currency";
 import {
   TrendingUp, TrendingDown, AlertTriangle, Target,
   ArrowRight, Bot, Shuffle, Users, Activity, DollarSign,
   UserX, ChevronRight, Zap, Plus, BarChart3, Upload,
   Clock, Award, Lightbulb, ShoppingBag, Receipt, UserCheck, RefreshCw, Building2,
+  UtensilsCrossed, Coffee, PieChart as PieChartIcon, AlertCircle, CheckCircle2,
+  FileSpreadsheet, X, UploadCloud,
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
+  PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { useState } from "react";
+import API from "@/config/api";
+import { ModuleLauncher } from "@/components/q/ui";
 
 // ── Reusable: No-data empty state card ───────────────────────────────────────
 function EmptyCard({ icon, title, desc, action, onAction }) {
@@ -126,7 +132,7 @@ function DemoBanner({ onExit }) {
     <div style={{ padding: "12px 20px", background: "linear-gradient(135deg,#1e3a8a,#2563eb)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontSize: "1.125rem" }}>🎮</span>
-        <span style={{ color: "#fff", fontSize: "0.9375rem", fontWeight: 600 }}>Demo Mode — You're viewing NovaMart sample data.</span>
+        <span style={{ color: "#fff", fontSize: "0.9375rem", fontWeight: 600 }}>Demo Mode — You&apos;re viewing NovaMart sample data.</span>
       </div>
       <button onClick={onExit} style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", padding: "6px 16px", borderRadius: 8, cursor: "pointer", fontSize: "0.875rem", fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" }}>
         Use My Data →
@@ -138,12 +144,44 @@ function DemoBanner({ onExit }) {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const router = useRouter();
-  const { isDemo, selected, metrics, loading, businessName, exitDemoMode, hasData, hasMLData, mlAnalytics } = useBusiness();
+  const { isDemo, selected, metrics, loading, businessName, exitDemoMode, hasData, hasMLData, mlAnalytics, refreshMetrics } = useBusiness();
   const [activeChart, setActiveChart] = useState("revenue");
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
 
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!uploadFile || !selected?.id) return;
+    setUploading(true);
+    setUploadError("");
+    setUploadSuccess("");
+    try {
+      const fd = new FormData();
+      fd.append("file", uploadFile);
+      const res = await API.post(`/businesses/${selected.id}/ml-upload`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 180000,
+      });
+      setUploadSuccess("Dataset processed by ML models successfully!");
+      setUploadFile(null);
+      if (refreshMetrics) refreshMetrics();
+      setTimeout(() => {
+        setShowUploadModal(false);
+        setUploadSuccess("");
+      }, 1500);
+    } catch (err) {
+      setUploadError(err.response?.data?.message || err.message || "Failed to process dataset via ML pipeline.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   // ── No business selected yet ──────────────────────────────────────────────
   if (!selected && !loading) {
@@ -153,7 +191,7 @@ export default function Dashboard() {
           <div style={{ fontSize: "3rem", marginBottom: 20 }}>👋</div>
           <h1 style={{ fontWeight: 800, fontSize: "1.75rem", marginBottom: 12 }}>Welcome to Quantora</h1>
           <p style={{ color: "var(--q-text-3)", fontSize: "1.0625rem", lineHeight: 1.7, marginBottom: 32 }}>
-            To get started, add your restaurant or cafe and upload your sales data.
+            Evaluate a new business idea, or add your existing business and upload its sales data to get insights, forecasts and an action plan.
           </p>
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
             <button onClick={() => router.push("/businesses/new")} className="q-btn q-btn-primary q-btn-lg" style={{ gap: 8 }}>
@@ -164,6 +202,7 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
+        <div style={{ maxWidth: 1100, margin: "0 auto" }}><ModuleLauncher /></div>
       </div>
     );
   }
@@ -185,9 +224,12 @@ export default function Dashboard() {
   // ML pipeline results (/ml-analytics). ML KPIs fill gaps when transactional
   // tables are empty (e.g. business only has an uploaded dataset).
   const m = isDemo ? NOVAMART_METRICS : metrics;
+  // Backend meta.hasData is authoritative; fall back to the field heuristic
   const hasDbMetrics =
     !isDemo && m && !m._empty &&
-    (m.revenue != null || m.customers != null || m.healthScore != null);
+    (m.hasDataFlag === true ||
+      (m.hasDataFlag == null &&
+        (m.revenue != null || m.customers != null || m.healthScore != null)));
 
   const mlResults = mlAnalytics?.mlResults;
   const mlKpis = mlAnalytics?.kpis || {};
@@ -210,23 +252,33 @@ export default function Dashboard() {
     alerts: mlResults?.alerts || [],
   } : null;
 
-  const eff = hasDbMetrics ? m : (isDemo ? m : mlDerived);
-  const noData = !eff;
-  const currency = selected?.currency || "USD";
+  const engine = hasMLData ? mlResults?.engine : null;
+  let eff = hasDbMetrics ? m : (isDemo ? m : mlDerived);
+  if (engine && eff) {
+    const bar = (s) => (s >= 70 ? "#059669" : s >= 45 ? "#D97706" : "#DC2626");
+    eff = {
+      ...eff,
+      healthScore: engine.health?.score ?? eff.healthScore,
+      breakdown: (engine.health?.components || []).slice(0, 6).map((c) => ({ label: c.label, score: c.score, bar: bar(c.score) })),
+      netProfit: engine.summary?.net_profit ?? eff.netProfit,
+      revenue: eff.revenue ?? engine.summary?.total_revenue,
+    };
+  }
+  const noData = !eff || (eff.hasDataFlag === false);
 
-  // Build KPI list — always show the cards, show "—" when no data
-  const fmt = (v) => v == null ? "—" : v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(0)}K` : `₹${Math.round(v)}`;
+  // Currency comes from the business profile / stored data — never assumed USD
+  const currency = resolveCurrency(m, selected);
+  const fmt = (v) => v == null ? "—" : v >= 100000 ? `${currency}${(v / 100000).toFixed(1)}L` : v >= 1000 ? `${currency}${(v / 1000).toFixed(0)}K` : `${currency}${Math.round(v)}`;
   const KPIs = [
-    { label: "Revenue", value: eff ? fmt(eff.revenue ?? 0) : "—", delta: eff?.revenueDelta, up: true, sub: "vs last period", icon: DollarSign, color: "#2563EB" },
-    { label: "Net Profit", value: eff ? fmt(eff.netProfit ?? eff.profit ?? 0) : "—", delta: eff?.profitDelta, up: true, sub: "", icon: TrendingUp, color: "#059669" },
-    { label: "Customers", value: eff ? (eff.customers ?? 0).toLocaleString() : "—", delta: eff?.customersDelta, up: true, sub: "total active", icon: Users, color: "#7C3AED" },
-    { label: "Churn Rate", value: eff?.churnRate != null ? `${eff.churnRate}%` : "—", delta: undefined, up: false, sub: "monthly", icon: UserX, color: "#DC2626" },
+    { label: "Revenue", value: eff ? fmt(eff.revenue ?? 0) : "—", delta: eff?.revenueDelta, up: true, sub: eff?.periodStart ? `${eff.periodStart} → ${eff.periodEnd}` : "vs last period", icon: DollarSign, color: "#2563EB" },
+    { label: "Net Profit", value: eff ? fmt(eff.netProfit ?? eff.profit ?? 0) : "—", delta: eff?.profitDelta, up: true, sub: eff?.grossProfit != null && eff?.netProfit != null && eff.grossProfit !== eff.netProfit ? "after expenses" : "", icon: TrendingUp, color: "#059669" },
+    { label: "Customers", value: eff ? (eff.customers ?? eff.identifiedCustomers ?? 0).toLocaleString() : "—", delta: eff?.customersDelta, up: true, sub: eff?.walkInOrders != null ? `${eff.walkInOrders} walk-in orders` : "identified", icon: Users, color: "#7C3AED" },
+    { label: "Churn Rate", value: eff?.churnRate != null ? `${eff.churnRate}%` : "—", delta: undefined, up: false, sub: eff?.churnWindowDays ? `${eff.churnWindowDays}-day window` : "monthly", icon: UserX, color: "#DC2626" },
     { label: "Health Score", value: eff?.healthScore != null ? `${eff.healthScore}/100` : "—", delta: undefined, up: true, sub: eff?.healthScore ? "AI-calculated" : "", icon: Activity, color: "#D97706" },
-    ...(hasInsights ? [
-      { label: "Total Orders", value: insights?.orders?.total_orders != null ? Number(insights.orders.total_orders).toLocaleString() : "—", icon: ShoppingBag, color: "#0891B2" },
-      { label: "Avg Order Value", value: insights?.orders?.avg_order_value != null ? fmt(insights.orders.avg_order_value) : "—", icon: Receipt, color: "#D97706" },
-      { label: "Profit Margin", value: (mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct) != null ? `${Number(mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct).toFixed(1)}%` : "—", icon: TrendingUp, color: "#059669" },
-    ] : []),
+    // Order / margin cards — prefer central metrics, fall back to ML insights
+    { label: "Total Orders", value: (eff?.totalOrders ?? insights?.orders?.total_orders) != null ? Number(eff?.totalOrders ?? insights?.orders?.total_orders).toLocaleString() : "—", icon: ShoppingBag, color: "#0891B2" },
+    { label: "Avg Order Value", value: fmt(eff?.avgOrderValue ?? insights?.orders?.avg_order_value ?? null), icon: Receipt, color: "#D97706" },
+    { label: "Profit Margin", value: (eff?.profitMarginPct ?? mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct) != null ? `${Number(eff?.profitMarginPct ?? mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct).toFixed(1)}%` : "—", icon: TrendingUp, color: "#059669" },
   ];
 
   // Normalize alerts from any source into {severity, title, body}
@@ -245,22 +297,42 @@ export default function Dashboard() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 28 }} className="q-fade-in">
         <div>
-          <h1 style={{ fontSize: "1.625rem", fontWeight: 700, color: "var(--q-text-1)", marginBottom: 6 }}>
-            {greeting} 👋
-          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+            <h1 style={{ fontSize: "1.625rem", fontWeight: 700, color: "var(--q-text-1)", margin: 0 }}>
+              {greeting} 👋
+            </h1>
+            {selected && (
+              <span className="q-badge" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 9px" }}>
+                {(selected?.businessType || selected?.industry || "").toLowerCase().includes("cafe") ? <Coffee size={13} /> : <Building2 size={13} />}
+                {selected?.businessType || selected?.industry || "Business"}
+              </span>
+            )}
+          </div>
           <p style={{ color: "var(--q-text-3)", fontSize: "0.9375rem" }}>
-            {businessName ? `${businessName}` : "Your workspace"}{noData && !isDemo ? " · Add data to see insights" : " · Last 30 days"}
+            {businessName ? `${businessName}` : "Your workspace"}{noData && !isDemo ? " · Add data to see insights" : eff?.periodStart ? ` · ${eff.periodStart} → ${eff.periodEnd}` : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button className="q-btn q-btn-outline q-btn-sm" onClick={() => router.push("/ai-doctor")} style={{ gap: 6 }}>
-            <Bot size={15} /> Ask AI Doctor
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          {mlAnalytics?.processedAt && (
+            <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 12px", background: "var(--q-surface)", border: "1px solid var(--q-border)", borderRadius: 8, fontSize: "0.75rem", color: "var(--q-text-3)" }}>
+              <Clock size={12} color="#059669" />
+              <span>Analyzed: {new Date(mlAnalytics.processedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          )}
+          <button className="q-btn q-btn-primary q-btn-sm" onClick={() => setShowUploadModal(true)} style={{ gap: 6 }}>
+            <UploadCloud size={15} /> Upload Dataset
           </button>
-          <button className="q-btn q-btn-primary q-btn-sm" onClick={() => router.push("/simulator")} style={{ gap: 6 }}>
+          <button className="q-btn q-btn-outline q-btn-sm" onClick={() => router.push("/ai-doctor")} style={{ gap: 6 }}>
+            <Bot size={15} /> Ask AI Analyst
+          </button>
+          <button className="q-btn q-btn-outline q-btn-sm" onClick={() => router.push("/simulator")} style={{ gap: 6 }}>
             <Shuffle size={15} /> Simulate
           </button>
         </div>
       </div>
+
+      {/* Three Quantora modules */}
+      <ModuleLauncher />
 
       {/* KPI Cards */}
       <div className="q-kpi-grid" style={{ marginBottom: 28 }}>
@@ -281,7 +353,7 @@ export default function Dashboard() {
             <div style={{ width: 32, height: 32, borderRadius: 8, background: "#FEF3C7", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Zap size={16} color="#D97706" />
             </div>
-            <h3 style={{ fontWeight: 700, fontSize: "1rem" }}>Today's Business Brief</h3>
+            <h3 style={{ fontWeight: 700, fontSize: "1rem" }}>Today&apos;s Business Brief</h3>
           </div>
 
           {noData ? (
@@ -298,10 +370,10 @@ export default function Dashboard() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {[
-                { label: "Overall Health", value: eff.healthScore != null ? `${eff.healthScore} — ${eff.healthScore >= 70 ? "Healthy" : "Needs Work"}` : "—", icon: eff.healthScore >= 70 ? "✅" : "⚠️" },
-                { label: "Revenue", value: eff.revenue != null ? fmt(eff.revenue) : "—", icon: "📈" },
-                { label: "Customers", value: (eff.customers ?? 0).toLocaleString(), icon: "👥" },
-                { label: "Churn Rate", value: eff.churnRate != null ? `${eff.churnRate}%` : "—", icon: "📉" },
+                { label: "Best Seller", value: insights?.best_selling_items?.[0]?.product ? String(insights.best_selling_items[0].product).replace(/\b\w/g, c => c.toUpperCase()) : "—", icon: "🏆" },
+                { label: "Peak Hour", value: insights?.peak_hours?.peak_label ? `${insights.peak_hours.peak_label} · ${insights.peak_hours.peak_orders ?? 0} orders` : "—", icon: "�" },
+                { label: "Walk-in Orders", value: insights?.customer_analytics?.walk_in_orders != null ? Number(insights.customer_analytics.walk_in_orders).toLocaleString() : "—", icon: "�" },
+                { label: "Records Analysed", value: (mlAnalytics?.uploadInfo?.totalRecords ?? mlResults?.anomaly_summary?.total_records) != null ? Number(mlAnalytics?.uploadInfo?.totalRecords ?? mlResults?.anomaly_summary?.total_records).toLocaleString() : "—", icon: "�️" },
               ].map(({ label, value, icon }) => (
 
                 <div key={label} style={{ display: "flex", gap: 12, padding: "12px 14px", background: "var(--q-surface-2)", borderRadius: 10 }}>
@@ -349,9 +421,9 @@ export default function Dashboard() {
                 <p style={{ fontSize: "0.8125rem", color: "var(--q-text-3)", marginTop: 3 }}>Revenue and profit over time</p>
               </div>
               <div style={{ display: "flex", gap: 4 }}>
-                {["revenue", "customers"].map(t => (
+                {["revenue", "customers", ...(mlResults?.charts?.trend?.length ? ["seasonality"] : [])].map(t => (
                   <button key={t} className={`q-tab q-btn-sm${activeChart === t ? " active" : ""}`} onClick={() => setActiveChart(t)} style={{ padding: "5px 12px", fontSize: "0.8125rem", border: "none", background: activeChart === t ? "var(--q-blue-subtle)" : "none", color: activeChart === t ? "var(--q-blue)" : "var(--q-text-3)", borderRadius: 6, cursor: "pointer", fontFamily: "inherit", fontWeight: 500 }}>
-                    {t === "revenue" ? "Revenue" : "Customers"}
+                    {t === "revenue" ? "Revenue" : t === "customers" ? "Customers" : "Seasonality & Trend (ML)"}
                   </button>
                 ))}
               </div>
@@ -378,7 +450,7 @@ export default function Dashboard() {
                     <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#2563EB" strokeWidth={2} fill="url(#revG)" />
                     <Area type="monotone" dataKey="profit" name="Profit" stroke="#059669" strokeWidth={2} fill="url(#profG)" />
                   </AreaChart>
-                ) : (
+                ) : activeChart === "customers" ? (
                   <BarChart data={eff.customerChart || []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--q-border)" vertical={false} />
                     <XAxis dataKey="month" tick={{ fontSize: 12, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
@@ -389,6 +461,17 @@ export default function Dashboard() {
                     <Bar dataKey="returning" name="Returning" fill="#7C3AED" radius={[3, 3, 0, 0]} />
                     <Bar dataKey="churned" name="Churned" fill="#DC2626" radius={[3, 3, 0, 0]} />
                   </BarChart>
+                ) : (
+                  <LineChart data={mlResults?.charts?.trend || []}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--q-border)" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Line type="monotone" dataKey="actual" name="Actual Revenue" stroke="#2563EB" strokeWidth={2} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="trend" name="Underlying Trend" stroke="#059669" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls />
+                    <Line type="monotone" dataKey="seasonal" name="Seasonality" stroke="#D97706" strokeWidth={1.5} dot={false} connectNulls />
+                  </LineChart>
                 )}
               </ResponsiveContainer>
             </div>
@@ -438,12 +521,12 @@ export default function Dashboard() {
           {hasMLData ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 14 }}>
               {[
-                { label: "Total Revenue", value: mlKpis.total_revenue != null ? `${currency} ${Number(mlKpis.total_revenue).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "—", color: "#2563EB" },
-                { label: "Total Orders", value: insights?.orders?.total_orders != null ? Number(insights.orders.total_orders).toLocaleString() : "—", color: "#0891B2" },
-                { label: "Customers", value: mlKpis.customer_count != null ? mlKpis.customer_count.toLocaleString() : "—", color: "#7C3AED" },
-                { label: "Profit Margin", value: mlKpis.profit_margin != null ? `${Number(mlKpis.profit_margin).toFixed(2)}%` : "—", color: "#059669" },
-                { label: "Avg Order Value", value: mlKpis.average_order_value != null ? `${currency} ${Number(mlKpis.average_order_value).toFixed(0)}` : "—", color: "#D97706" },
-                { label: "Anomaly %", value: mlKpis.anomaly_percentage != null ? `${Number(mlKpis.anomaly_percentage).toFixed(1)}%` : "—", color: "#DC2626" },
+                { label: "COGS", value: insights?.profitability?.total_cogs != null ? `${currency} ${Number(insights.profitability.total_cogs).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "—", color: "#DC2626" },
+                { label: "Anomalies", value: mlResults?.anomaly_summary?.anomaly_count != null ? `${mlResults.anomaly_summary.anomaly_count} · ${Number(mlResults.anomaly_summary.anomaly_percentage ?? 0).toFixed(1)}%` : "—", color: "#DC2626" },
+                { label: "Repeat Customers", value: insights?.customer_analytics?.repeat_customer_rate_pct != null ? `${Number(insights.customer_analytics.repeat_customer_rate_pct).toFixed(1)}%` : "—", color: "#7C3AED" },
+                { label: "Avg Orders / Customer", value: insights?.customer_analytics?.avg_orders_per_customer != null ? Number(insights.customer_analytics.avg_orders_per_customer).toFixed(1) : "—", color: "#0891B2" },
+                { label: "Top Category", value: insights?.category_performance?.[0]?.category ? String(insights.category_performance[0].category).replace(/\b\w/g, c => c.toUpperCase()) : "—", color: "#2563EB" },
+                { label: "Next Forecast", value: insights?.demand_forecast?.forecast?.[0]?.forecast != null ? `${currency} ${Number(insights.demand_forecast.forecast[0].forecast).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "—", color: "#059669" },
               ].map(({ label, value, color }) => (
                 <div key={label} style={{ padding: "14px 16px", background: "var(--q-surface)", border: "1px solid var(--q-border)", borderRadius: 12 }}>
                   <div style={{ fontSize: "0.75rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>{label}</div>
@@ -579,6 +662,85 @@ export default function Dashboard() {
               </div>
             )}
 
+            {/* Food category performance */}
+            {(insights.category_performance || []).length > 0 && (
+              <div className="q-card" style={{ padding: 20 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+                  <PieChartIcon size={16} color="#0891B2" />
+                  <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Food &amp; Beverage Category Performance</h3>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {insights.category_performance.slice(0, 5).map((cat, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: "var(--q-surface-2)", borderRadius: 8 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: "50%", background: ["#2563EB", "#059669", "#7C3AED", "#D97706", "#DC2626"][i % 5], flexShrink: 0 }} />
+                      <span style={{ flex: 1, fontSize: "0.85rem", fontWeight: 600 }}>{cat.category}</span>
+                      <span style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{cat.orders ?? cat.items} items</span>
+                      <span style={{ fontSize: "0.85rem", fontWeight: 700 }}>{currency} {Number(cat.sales).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Profitability Analysis */}
+            {insights.profitability && (
+              <div className="q-card" style={{ padding: 20 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+                  <DollarSign size={16} color="#059669" />
+                  <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Profitability &amp; Cost Analysis</h3>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div style={{ padding: "10px 12px", background: "var(--q-surface-2)", borderRadius: 8 }}>
+                    <div style={{ fontSize: "0.68rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", marginBottom: 3 }}>Total Revenue</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--q-text-1)" }}>{currency} {Number(insights.profitability.total_revenue || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                  </div>
+                  <div style={{ padding: "10px 12px", background: "var(--q-surface-2)", borderRadius: 8 }}>
+                    <div style={{ fontSize: "0.68rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", marginBottom: 3 }}>COGS (Cost)</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#DC2626" }}>{currency} {Number(insights.profitability.total_cogs || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                  </div>
+                  <div style={{ padding: "10px 12px", background: "var(--q-surface-2)", borderRadius: 8 }}>
+                    <div style={{ fontSize: "0.68rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", marginBottom: 3 }}>Gross Profit</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#059669" }}>{currency} {Number(insights.profitability.gross_profit || insights.profitability.total_profit || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                  </div>
+                  <div style={{ padding: "10px 12px", background: "var(--q-surface-2)", borderRadius: 8 }}>
+                    <div style={{ fontSize: "0.68rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", marginBottom: 3 }}>Profit Margin</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#2563EB" }}>{Number(insights.profitability.gross_margin_pct ?? insights.profitability.profit_margin_pct ?? 0).toFixed(1)}%</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Anomaly Detection */}
+            {mlResults?.anomaly_summary && (
+              <div className="q-card" style={{ padding: 20 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Activity size={16} color="#DC2626" />
+                    <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Anomaly Detection</h3>
+                  </div>
+                  <span className="q-badge q-badge-danger">
+                    {mlResults.anomaly_summary.anomaly_count ?? 0} outliers ({Number(mlResults.anomaly_summary.anomaly_percentage ?? 0).toFixed(1)}%)
+                  </span>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 180, overflowY: "auto" }}>
+                  {(mlResults.anomaly_records || []).slice(0, 4).map((rec, i) => (
+                    <div key={i} style={{ padding: "8px 10px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, fontSize: "0.78rem" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#DC2626", marginBottom: 2 }}>
+                        <span>{rec.date || `Record #${rec.id}`}</span>
+                        <span>{currency} {Number(rec.sales).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                      </div>
+                      <div style={{ color: "var(--q-text-3)", fontSize: "0.74rem" }}>{rec.reason}</div>
+                    </div>
+                  ))}
+                  {(!mlResults.anomaly_records || mlResults.anomaly_records.length === 0) && (
+                    <div style={{ color: "var(--q-text-4)", fontSize: "0.8rem", padding: "12px 0", textAlign: "center" }}>
+                      No anomalies detected in your transactions.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Risks / Opportunities / Recommendations */}
             {((insights.risks || []).length + (insights.opportunities || []).length + (insights.recommendations || []).length) > 0 && (
               <div className="q-card" style={{ padding: 20 }}>
@@ -638,6 +800,87 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Upload Dataset Modal */}
+      {showUploadModal && (
+        <div style={{
+          position: "fixed", inset: 0, zIndex: 1000,
+          background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)",
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+        }}>
+          <div className="q-card" style={{ maxWidth: 520, width: "100%", padding: 28, position: "relative" }}>
+            <button
+              onClick={() => { setShowUploadModal(false); setUploadError(""); setUploadSuccess(""); }}
+              style={{ position: "absolute", top: 20, right: 20, background: "none", border: "none", cursor: "pointer", color: "var(--q-text-3)" }}
+            >
+              <X size={18} />
+            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+              <div style={{ width: 40, height: 40, borderRadius: 10, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <UploadCloud size={20} color="#2563EB" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Upload Restaurant / Cafe Dataset</h3>
+                <p style={{ fontSize: "0.8125rem", color: "var(--q-text-3)" }}>CSV or Excel file with orders, sales, dates, items</p>
+              </div>
+            </div>
+
+            {uploadError && (
+              <div style={{ padding: "10px 14px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, color: "#DC2626", fontSize: "0.8125rem", marginBottom: 14 }}>
+                {uploadError}
+              </div>
+            )}
+            {uploadSuccess && (
+              <div style={{ padding: "10px 14px", background: "#ECFDF5", border: "1px solid #A7F3D0", borderRadius: 8, color: "#059669", fontSize: "0.8125rem", marginBottom: 14 }}>
+                {uploadSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleUploadSubmit}>
+              <div
+                style={{
+                  border: "2px dashed var(--q-border)", borderRadius: 12, padding: 32,
+                  textAlign: "center", marginBottom: 20, background: "var(--q-surface-2)", cursor: "pointer",
+                }}
+                onClick={() => document.getElementById("dash-upload-input")?.click()}
+              >
+                <input
+                  id="dash-upload-input"
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  style={{ display: "none" }}
+                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                />
+                <FileSpreadsheet size={36} style={{ color: "#2563EB", margin: "0 auto 10px" }} />
+                <div style={{ fontWeight: 600, fontSize: "0.9375rem", marginBottom: 4 }}>
+                  {uploadFile ? uploadFile.name : "Click to select a CSV or Excel file"}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--q-text-4)" }}>
+                  Supports orders, sales, dates, menu items, categories
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button
+                  type="button"
+                  className="q-btn q-btn-outline"
+                  onClick={() => setShowUploadModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!uploadFile || uploading}
+                  className="q-btn q-btn-primary"
+                  style={{ minWidth: 140 }}
+                >
+                  {uploading ? "Processing ML..." : "Run ML Analysis"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

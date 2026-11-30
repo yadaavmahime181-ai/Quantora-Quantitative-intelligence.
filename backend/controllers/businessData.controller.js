@@ -42,6 +42,43 @@ export const getImports = asyncHandler(async (req, res) => {
   return ok(res, await getRecordStats(business.id, req.user.id));
 });
 
+// ── GET /:id/records ─────────────────────────────────────────────────────────
+// Paginated stored business records. Each row includes `rawData` — the
+// complete original CSV/Excel row with every uploaded column.
+export const getRecords = asyncHandler(async (req, res) => {
+  const business = await findOwnedBusiness(req.params.id, req.user.id);
+  if (!business) return fail(res, "Business not found.", 404);
+
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const pageSize = Math.min(500, Math.max(1, parseInt(req.query.pageSize, 10) || 50));
+  const { orderDateFrom, orderDateTo, orderId, customerId, productName } = req.query;
+
+  const where = { businessId: business.id, userId: req.user.id };
+  if (orderDateFrom || orderDateTo) {
+    where.orderDate = {};
+    if (orderDateFrom) where.orderDate[Op.gte] = orderDateFrom;
+    if (orderDateTo) where.orderDate[Op.lte] = orderDateTo;
+  }
+  if (orderId) where.orderId = { [Op.iLike]: `%${orderId}%` };
+  if (customerId) where.customerId = { [Op.iLike]: `%${customerId}%` };
+  if (productName) where.productName = { [Op.iLike]: `%${productName}%` };
+
+  const { rows, count } = await BusinessRecord.findAndCountAll({
+    where,
+    order: [["orderDate", "DESC"], ["id", "DESC"]],
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+  });
+
+  return ok(res, {
+    total: count,
+    page,
+    pageSize,
+    totalPages: Math.ceil(count / pageSize),
+    records: rows,
+  });
+});
+
 // ── GET /:id/customers ───────────────────────────────────────────────────────
 export const getCustomers = asyncHandler(async (req, res) => {
   const business = await findOwnedBusiness(req.params.id, req.user.id);

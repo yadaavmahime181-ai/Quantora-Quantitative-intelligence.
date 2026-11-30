@@ -1,254 +1,191 @@
 "use client";
+/**
+ * Module 1 — New Business / New Project Analysis (input wizard).
+ * Saves a project via POST /api/ideas (or PUT when editing) and opens the
+ * feasibility report at /ideas/:id.
+ */
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Lightbulb, Plus, Trash2, ArrowLeft, ArrowRight, Sparkles, FolderOpen } from "lucide-react";
+import API from "@/config/api";
+import { PageHeader, Card, Grid, Note } from "@/components/q/ui";
+import { BUSINESS_TYPES } from "@/lib/businessTypes";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 
-export default function IdeaFlow() {
-
-  const router = useRouter();
-
-  const [step, setStep] = useState(1);
-
-  const [data, setData] = useState({
-    name: "",
-    idea: "",
-    problem: "",
-    users: "",
-    market: "",
-    solution: "",
-    usp: "",
-    competitor: "",
-    model: "",
-    cost: "",
-    revenue: ""
-  });
-
-  const totalSteps = 6;
-
-  const next = () => setStep((prev) => prev + 1);
-  const prev = () => setStep((prev) => prev - 1);
-
-//   const submit = () => {
-//     console.log("IDEA DATA:", data);
-
-//     localStorage.setItem("ideaData", JSON.stringify(data));
-
-//     router.push("/analysis");
-//   };
-
-  useEffect(() => {
-    try {
-      const edit = localStorage.getItem("ideaEdit");
-      if (edit) {
-        setData(JSON.parse(edit));
-        localStorage.removeItem("ideaEdit");
-      }
-    } catch (e) {
-      console.warn(e);
-    }
-  }, []);
-
-  const submit = async () => {
-
-  try {
-
-    const API_BASE = process.env.NEXT_PUBLIC_PY_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    // Send idea as JSON body to FastAPI /analyze (app.py)
-    const res = await fetch(`${API_BASE}/analyze`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ idea: JSON.stringify(data) })
-    });
-
-    const result = await res.json();
-    localStorage.setItem("analysisResult", JSON.stringify(result));
-    localStorage.setItem("flowType", "idea");
-    // persist the submitted idea so sidebar can show it
-    localStorage.setItem("ideaData", JSON.stringify(data));
-
-    router.push("/analysis");
-
-  } catch (error) {
-    console.log(error);
-  }
+const EMPTY = {
+  business_name: "", business_type: "food_retail", idea: "", target_customers: "", country: "India", locations: ["", "", ""],
+  products: [{ name: "", price: "", unit_cost: "", monthly_units: "" }],
+  avg_price: "", avg_unit_cost: "", expected_monthly_units: "",
+  investment_budget: "", setup_cost: "", monthly_rent: "", monthly_salaries: "", monthly_other_costs: "", monthly_marketing: "",
+  experience_years: "", competitors: "", differentiation: "",
 };
 
+const STEPS = ["The idea", "Products & pricing", "Costs & investment", "Competition"];
+
+function Field({ label, hint, children, id }) {
+  return <div className="q-form-group"><label className="q-label" htmlFor={id}>{label}</label>{children}{hint && <div className="q-form-hint">{hint}</div>}</div>;
+}
+
+function Wizard() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const editId = params.get("edit");
+  const [step, setStep] = useState(0);
+  const [d, setD] = useState(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    if (!editId) return;
+    API.get(`/ideas/${editId}`).then((r) => {
+      const i = r.data.project.inputs || {};
+      setD({
+        ...EMPTY, ...i,
+        locations: [...(i.locations || []), "", "", ""].slice(0, 3),
+        competitors: (i.competitors || []).join(", "),
+        products: i.products?.length ? i.products : EMPTY.products,
+      });
+    }).catch(() => setErr("Could not load that project."));
+  }, [editId]);
+
+  const set = (k) => (ev) => setD({ ...d, [k]: ev.target.value });
+  const num = (k) => (ev) => setD({ ...d, [k]: ev.target.value.replace(/[^\d.]/g, "") });
+  const setProd = (i, k, v) => setD({ ...d, products: d.products.map((p, j) => (j === i ? { ...p, [k]: k === "name" ? v : v.replace(/[^\d.]/g, "") } : p)) });
+
+  const validate = (s) => {
+    if (s === 0) {
+      if (d.business_name.trim().length < 2) return "Give your business a name.";
+      if (!d.locations.some((l) => l.trim())) return "Add at least one location (city / area) — it's used for competitor and location analysis.";
+    }
+    if (s === 1) {
+      const prods = d.products.filter((p) => p.name.trim());
+      if (!prods.length && !(Number(d.avg_price) > 0)) return "Add at least one product with a price, or an average selling price.";
+      for (const p of prods) {
+        if (!(Number(p.price) > 0)) return `Enter a price for '${p.name}'.`;
+        if (p.unit_cost !== "" && Number(p.unit_cost) >= Number(p.price)) return `Cost of '${p.name}' should be lower than its price.`;
+      }
+    }
+    if (s === 2 && !(Number(d.investment_budget) > 0)) return "Enter your total investment budget.";
+    return "";
+  };
+
+  const next = () => { const m = validate(step); setErr(m); if (!m) setStep(step + 1); };
+
+  const submit = async () => {
+    for (let s = 0; s < 3; s++) { const m = validate(s); if (m) { setErr(m); setStep(s); return; } }
+    setBusy(true); setErr("");
+    const payload = {
+      ...d,
+      locations: d.locations.map((l) => l.trim()).filter(Boolean),
+      competitors: d.competitors.split(",").map((c) => c.trim()).filter(Boolean),
+      products: d.products.filter((p) => p.name.trim()),
+    };
+    try {
+      const r = editId ? await API.put(`/ideas/${editId}`, payload, { timeout: 120000 }) : await API.post("/ideas", payload, { timeout: 120000 });
+      router.push(`/ideas/${r.data.project.id}`);
+    } catch (ex) {
+      setErr(ex.response?.data?.message || "Analysis failed. Please try again.");
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-blue-950 to-black px-4">
+    <div className="q-page-shell" style={{ maxWidth: 980 }}>
+      <PageHeader icon={Lightbulb} eyebrow="Module 1" title={editId ? "Edit business idea" : "New Business Analysis"}
+        subtitle="Evaluate an idea before you invest — market, location, competitors, pricing, financial scenarios, risks and a feasibility score."
+        actions={<button className="q-btn q-btn-outline q-btn-sm" onClick={() => router.push("/ideas")}><FolderOpen size={14} /> Saved projects</button>} />
 
-      <div className="w-full max-w-2xl bg-white/10 backdrop-blur-xl p-8 rounded-2xl border border-blue-900 shadow-2xl">
+      <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }} aria-label="Progress">
+        {STEPS.map((s, i) => (
+          <button key={s} onClick={() => (i <= step || !validate(step)) && setStep(i)} className="q-badge"
+            style={{ cursor: "pointer", padding: "6px 12px", fontSize: "0.8rem", border: "1px solid var(--q-border)", background: i === step ? "var(--q-accent)" : i < step ? "var(--q-success-bg)" : "var(--q-surface)", color: i === step ? "#fff" : i < step ? "var(--q-success)" : "var(--q-text-3)" }}>
+            {i + 1}. {s}
+          </button>
+        ))}
+      </div>
 
-        {/* HEADER */}
-        <h2 className="text-white text-2xl font-bold mb-2">
-          Startup Idea Analyzer 🚀
-        </h2>
-
-        <p className="text-gray-400 mb-6">
-          Step {step} of {totalSteps}
-        </p>
-
-        {/* PROGRESS BAR */}
-        <div className="w-full bg-gray-700 h-2 rounded mb-6">
-          <div
-            className="bg-blue-700 h-2 rounded transition-all duration-500"
-            style={{ width: `${(step / totalSteps) * 100}%` }}
-          />
-        </div>
-
-        {/* FORM STEPS */}
+      <Card pad={24}>
+        {step === 0 && (
+          <Grid cols={2} gap={16}>
+            <Field label="Business name *" id="bn"><input id="bn" className="q-input" value={d.business_name} onChange={set("business_name")} placeholder="e.g. Ajwa Dates House" /></Field>
+            <Field label="Business type *" id="bt" hint="Sets industry benchmarks used where you don't have your own numbers."><select id="bt" className="q-input" value={d.business_type} onChange={set("business_type")}>{BUSINESS_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <div className="q-grid-span-2"><Field label="Describe the idea" id="idea"><textarea id="idea" className="q-input" rows={3} value={d.idea} onChange={set("idea")} placeholder="What will you sell, to whom, and how?" /></Field></div>
+            <Field label="Target customers" id="tc"><input id="tc" className="q-input" value={d.target_customers} onChange={set("target_customers")} placeholder="e.g. families, gifting buyers, gyms" /></Field>
+            <Field label="Country" id="ct"><input id="ct" className="q-input" value={d.country} onChange={set("country")} /></Field>
+            <div className="q-grid-span-2">
+              <Field label="Location(s) to evaluate *" id="loc0" hint="Up to 3 areas — Quantora counts similar businesses nearby (OpenStreetMap) and compares them.">
+                <Grid cols={3} gap={8}>{d.locations.map((l, i) => <input key={i} id={`loc${i}`} className="q-input" value={l} onChange={(ev) => setD({ ...d, locations: d.locations.map((x, j) => (j === i ? ev.target.value : x)) })} placeholder={["e.g. Lajpat Nagar, Delhi", "optional", "optional"][i]} aria-label={`Location ${i + 1}`} />)}</Grid>
+              </Field>
+            </div>
+          </Grid>
+        )}
 
         {step === 1 && (
-          <div className="space-y-4">
-            <input
-              placeholder="Startup Name"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white focus:ring-2 focus:ring-blue-700 outline-none"
-              value={data.name}
-              onChange={(e) => setData({ ...data, name: e.target.value })}
-            />
-
-            <input
-              placeholder="One-line idea (e.g. Food delivery for students)"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white focus:ring-2 focus:ring-blue-700 outline-none"
-              value={data.idea}
-              onChange={(e) => setData({ ...data, idea: e.target.value })}
-            />
-            <select
-  className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-  value={data.industry || ""}
-  onChange={(e)=>setData({...data,industry:e.target.value})}
->
-  <option value="">Select Industry</option>
-  <option>Tech</option>
-  <option>Food</option>
-  <option>Healthcare</option>
-  <option>Education</option>
-</select>
-          </div>
+          <>
+            <Note>Add the products you plan to sell. Leave unit cost blank if unsure — an industry-typical margin is assumed and clearly marked in the report.</Note>
+            <div style={{ overflowX: "auto", marginTop: 14 }}>
+              <table className="q-table" style={{ minWidth: 620 }}>
+                <thead><tr><th>Product</th><th>Selling price</th><th>Unit cost</th><th>Expected units / month</th><th /></tr></thead>
+                <tbody>
+                  {d.products.map((p, i) => (
+                    <tr key={i}>
+                      <td><input className="q-input" value={p.name} onChange={(ev) => setProd(i, "name", ev.target.value)} placeholder="Product name" aria-label="Product name" /></td>
+                      <td><input className="q-input" inputMode="decimal" value={p.price} onChange={(ev) => setProd(i, "price", ev.target.value)} aria-label="Price" /></td>
+                      <td><input className="q-input" inputMode="decimal" value={p.unit_cost} onChange={(ev) => setProd(i, "unit_cost", ev.target.value)} aria-label="Unit cost" /></td>
+                      <td><input className="q-input" inputMode="decimal" value={p.monthly_units} onChange={(ev) => setProd(i, "monthly_units", ev.target.value)} aria-label="Monthly units" /></td>
+                      <td><button className="q-btn q-btn-ghost q-btn-icon q-btn-sm" aria-label="Remove product" disabled={d.products.length === 1} onClick={() => setD({ ...d, products: d.products.filter((_, j) => j !== i) })}><Trash2 size={14} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button className="q-btn q-btn-outline q-btn-sm" style={{ marginTop: 10 }} disabled={d.products.length >= 25} onClick={() => setD({ ...d, products: [...d.products, { name: "", price: "", unit_cost: "", monthly_units: "" }] })}><Plus size={14} /> Add product</button>
+            <div style={{ marginTop: 20, fontSize: "0.85rem", color: "var(--q-text-3)" }}>Or, if you prefer averages:</div>
+            <Grid cols={3} gap={12} style={{ marginTop: 8 }}>
+              <Field label="Average selling price" id="ap"><input id="ap" className="q-input" inputMode="decimal" value={d.avg_price} onChange={num("avg_price")} /></Field>
+              <Field label="Average unit cost" id="ac"><input id="ac" className="q-input" inputMode="decimal" value={d.avg_unit_cost} onChange={num("avg_unit_cost")} /></Field>
+              <Field label="Expected units / month" id="au"><input id="au" className="q-input" inputMode="decimal" value={d.expected_monthly_units} onChange={num("expected_monthly_units")} /></Field>
+            </Grid>
+          </>
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
-            <input
-              placeholder="Problem you're solving"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.problem}
-              onChange={(e) => setData({ ...data, problem: e.target.value })}
-            />
-
-            <input
-              placeholder="Target Users (students, businesses, etc.)"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.users}
-              onChange={(e) => setData({ ...data, users: e.target.value })}
-            />
-          </div>
+          <Grid cols={3} gap={14}>
+            <Field label="Total investment budget *" id="ib"><input id="ib" className="q-input" inputMode="decimal" value={d.investment_budget} onChange={num("investment_budget")} /></Field>
+            <Field label="One-time setup cost" id="sc" hint="Fit-out, equipment, deposit, licences. Blank = estimated."><input id="sc" className="q-input" inputMode="decimal" value={d.setup_cost} onChange={num("setup_cost")} /></Field>
+            <Field label="Relevant experience (years)" id="ex"><input id="ex" className="q-input" inputMode="decimal" value={d.experience_years} onChange={num("experience_years")} /></Field>
+            <Field label="Monthly rent" id="mr"><input id="mr" className="q-input" inputMode="decimal" value={d.monthly_rent} onChange={num("monthly_rent")} /></Field>
+            <Field label="Monthly salaries" id="ms"><input id="ms" className="q-input" inputMode="decimal" value={d.monthly_salaries} onChange={num("monthly_salaries")} /></Field>
+            <Field label="Other monthly costs" id="mo" hint="Utilities, software, transport…"><input id="mo" className="q-input" inputMode="decimal" value={d.monthly_other_costs} onChange={num("monthly_other_costs")} /></Field>
+            <Field label="Monthly marketing" id="mm"><input id="mm" className="q-input" inputMode="decimal" value={d.monthly_marketing} onChange={num("monthly_marketing")} /></Field>
+          </Grid>
         )}
 
         {step === 3 && (
-          <div className="space-y-4">
-            <select
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.market}
-              onChange={(e) => setData({ ...data, market: e.target.value })}
-            >
-              <option value="">Market Size</option>
-              <option>Small</option>
-              <option>Medium</option>
-              <option>Large</option>
-            </select>
-
-            <label className="block mt-3">
-  <p className="text-gray-400 mb-1">Upload solution doc (optional)</p>
-
-            <input
-    type="file"
-    className="w-full text-white"
-    onChange={(e)=>setData({...data,file:e.target.files[0]})}
-  />
-</label>
-          </div>
+          <Grid cols={2} gap={16}>
+            <Field label="Known competitors" id="cp" hint="Comma-separated names. Nearby businesses are also found automatically."><input id="cp" className="q-input" value={d.competitors} onChange={set("competitors")} placeholder="e.g. Nuts n Spices, local kirana stores" /></Field>
+            <Field label="What makes you different?" id="df" hint="Your unique value — quality, price, niche, speed, experience…"><textarea id="df" className="q-input" rows={3} value={d.differentiation} onChange={set("differentiation")} /></Field>
+          </Grid>
         )}
 
-        {step === 4 && (
-          <div className="space-y-4">
-            <input
-              placeholder="USP (Why will people choose you?)"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.usp}
-              onChange={(e) => setData({ ...data, usp: e.target.value })}
-            />
+        {err && <div className="q-alert q-alert-danger" role="alert" style={{ marginTop: 16, fontSize: "0.86rem" }}>{err}</div>}
 
-            <input
-              placeholder="Competitor (optional)"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.competitor}
-              onChange={(e) => setData({ ...data, competitor: e.target.value })}
-            />
-          </div>
-        )}
-
-        {step === 5 && (
-          <div className="space-y-4">
-            <input
-              placeholder="Revenue Model (subscription, ads, etc.)"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.model}
-              onChange={(e) => setData({ ...data, model: e.target.value })}
-            />
-          </div>
-        )}
-
-        {step === 6 && (
-          <div className="space-y-4">
-            <input
-              placeholder="Estimated Cost"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.cost}
-              onChange={(e) => setData({ ...data, cost: e.target.value })}
-            />
-
-            <input
-              placeholder="Expected Revenue"
-              className="w-full p-3 bg-black border border-gray-600 rounded text-white"
-              value={data.revenue}
-              onChange={(e) => setData({ ...data, revenue: e.target.value })}
-            />
-          </div>
-        )}
-
-        {/* BUTTONS */}
-        <div className="flex justify-between mt-8">
-
-          {step > 1 && (
-            <button
-              onClick={prev}
-              className="px-6 py-2 border border-gray-500 text-white rounded hover:bg-white/10 transition"
-            >
-              ← Back
-            </button>
-          )}
-
-          {step < totalSteps ? (
-            <button
-              onClick={next}
-              className="ml-auto px-6 py-2 bg-blue-900 text-white rounded hover:bg-blue-700 transition"
-            >
-              Next →
-            </button>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22, gap: 10 }}>
+          <button className="q-btn q-btn-outline" disabled={step === 0 || busy} onClick={() => { setErr(""); setStep(step - 1); }}><ArrowLeft size={15} /> Back</button>
+          {step < STEPS.length - 1 ? (
+            <button className="q-btn q-btn-primary" onClick={next}>Next <ArrowRight size={15} /></button>
           ) : (
-            <button
-              onClick={submit}
-              className="ml-auto px-6 py-2 bg-green-600 text-white rounded hover:bg-green-500 transition"
-            >
-              Analyze 🚀
+            <button className="q-btn q-btn-primary" onClick={submit} disabled={busy}>
+              {busy ? <><span className="q-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Researching & analysing…</> : <><Sparkles size={15} /> {editId ? "Re-run analysis" : "Analyse my idea"}</>}
             </button>
           )}
-
         </div>
-
-      </div>
+        {busy && <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginTop: 10, textAlign: "right" }}>Fetching public market & location data — this can take up to 30 seconds.</div>}
+      </Card>
     </div>
   );
+}
+
+export default function IdeaFlowPage() {
+  return <Suspense fallback={null}><Wizard /></Suspense>;
 }

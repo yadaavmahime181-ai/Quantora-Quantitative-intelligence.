@@ -35,26 +35,32 @@ const ALIASES = {
   orderId: ["order id", "order_id", "order number", "order_number", "order no", "invoice id", "invoice_id", "transaction id", "transaction_id", "bill no", "receipt no", "orderid"],
   orderDate: ["order date", "order_date", "date", "sale date", "sales date", "transaction date", "booking date", "created at", "date of sale"],
   orderTime: ["order time", "order_time", "time", "order_time_", "transaction time", "time of order"],
-  customerId: ["customer id", "customer_id", "customer", "client id", "client_id", "member id", "member_id", "customer name", "customer_name", "client name", "client_name", "guest id", "walk_in"],
+  customerId: ["customer id", "customer_id", "customer", "client id", "client_id", "member id", "member_id", "customer name", "customer_name", "client name", "client_name", "guest id", "walk_in", "buyer id"],
   productId: ["product id", "product_id", "sku", "item id", "item_id", "product code", "product_code", "code", "item code", "item_code", "menu item id"],
-  productName: ["product name", "product_name", "item name", "item_name", "menu item", "menu_item", "product", "item", "dish", "menu item name", "item description", "product description"],
+  productName: ["product name", "product_name", "item name", "item_name", "menu item", "menu_item", "product", "item", "dish", "menu item name", "item description", "product description", "product / service name", "service name"],
   category: ["category", "product category", "product_category", "category name", "food category", "menu category", "item category", "type", "product type", "product_type"],
-  quantity: ["quantity", "qty", "units", "units sold", "qty sold", "no of units", "number of units", "portion", "portions"],
+  subCategory: ["sub category", "sub-category", "subcategory", "sub_category", "product sub category"],
+  quantity: ["quantity", "qty", "units", "units sold", "qty sold", "quantity sold", "no of units", "number of units", "portion", "portions"],
   unitPrice: ["unit price", "unit_price", "price", "rate", "unit rate", "mrp", "selling price", "price per unit"],
-  sales: ["sales", "sale amount", "sale_amount", "amount", "total", "total amount", "total_amount", "line total", "line_total", "revenue", "sales amount", "sales_amount", "net sales", "extended price", "extended_price", "grand total", "order value", "value"],
-  cost: ["cost", "cost amount", "cost_amount", "cogs", "cost of goods sold", "unit cost", "cost price", "purchase cost", "total cost"],
+  sales: ["sales", "sale amount", "sale_amount", "amount", "total", "total amount", "total_amount", "line total", "line_total", "revenue", "sales amount", "sales_amount", "net sales", "extended price", "extended_price", "grand total", "order value", "value", "revenue / sale amount", "total revenue", "total sales"],
+  cost: ["cost", "cost amount", "cost_amount", "cogs", "cost of goods sold", "purchase cost", "total cost", "total_cost", "cost / expense amount", "expense amount", "line cost"],
+  unitCost: ["unit cost", "unit_cost", "cost price", "cost per unit", "purchase price", "buying price"],
   profit: ["profit", "gross profit", "gross_profit", "net profit", "net_profit", "profit amount", "profit_amount", "margin amount"],
   paymentMethod: ["payment method", "payment_method", "payment", "payment mode", "payment_mode", "payment type", "pay mode"],
   orderType: ["order type", "order_type", "order source", "order_source", "channel", "sales channel", "sales_channel", "fulfilment", "fulfillment", "service type", "order_mode", "dine in", "takeaway", "delivery"],
   orderStatus: ["order status", "order_status", "status", "payment status", "payment_status", "fulfilment status", "delivery status"],
-  city: ["city", "town", "branch", "location", "store", "outlet", "restaurant", "venue", "area"],
+  city: ["region", "region / location", "city", "town", "branch", "location", "store", "outlet", "restaurant", "venue", "area", "territory", "zone", "state"],
+  marketingChannel: ["marketing channel", "marketing_channel", "acquisition channel", "traffic source", "lead source", "utm source", "source"],
+  marketingSpend: ["marketing spend", "marketing_spend", "ad spend", "ad_spend", "advertising spend", "campaign spend", "marketing cost"],
+  employeeCount: ["employee / staff count", "employee count", "employee_count", "staff count", "staff_count", "employees", "staff", "headcount"],
+  stockQuantity: ["stock", "stock quantity", "stock_quantity", "stock on hand", "inventory", "inventory level", "on hand", "closing stock", "units in stock"],
   currency: ["currency", "currency code", "ccy"],
   discount: ["discount", "discount amount", "discount_amount", "discount %", "discount_percent"],
   tax: ["tax", "tax amount", "tax_amount", "gst", "vat"],
 };
 
 const norm = (s) =>
-  String(s ?? "").trim().toLowerCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ");
+  String(s ?? "").trim().toLowerCase().replace(/[_\-/()]+/g, " ").replace(/\s+/g, " ").trim();
 
 // Build normalized alias → canonical lookup once
 const ALIAS_LOOKUP = {};
@@ -77,9 +83,44 @@ export function parseUploadRows(filePath) {
     });
   }
   if (ext === ".xlsx" || ext === ".xls") {
-    const wb = XLSX.readFile(filePath);
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    return XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    const wb = XLSX.read(fs.readFileSync(filePath), { type: "buffer" }); // dates stay as serial numbers (exact)
+    // Pick the sheet that looks most like transactions (date + sales + ids),
+    // so multi-sheet workbooks (README, Products, Expenses…) work.
+    let best = null;
+    let catalogue = null;
+    for (const name of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "" });
+      if (!rows.length) continue;
+      const canon = new Set(Object.keys(rows[0]).map((c) => ALIAS_LOOKUP[norm(c)]).filter(Boolean));
+      let score = (canon.has("orderDate") ? 3 : 0) + (canon.has("sales") ? 3 : 0) + (canon.has("orderId") ? 1 : 0)
+        + (canon.has("productName") || canon.has("productId") ? 1 : 0) + (canon.has("customerId") ? 1 : 0) + (canon.has("quantity") ? 1 : 0);
+      if (/kpi|summary/i.test(name)) score -= 3;
+      // Product catalogue sheet: id + name, no sales → used to fill names
+      const keys = Object.keys(rows[0]);
+      const idCol = keys.find((c) => ["product id", "sku", "item id", "product code"].includes(norm(c)));
+      const nameCol = keys.find((c) => ["product name", "item name", "name"].includes(norm(c)));
+      if (idCol && nameCol && !canon.has("sales")) {
+        const catCol = keys.find((c) => ["category", "product category"].includes(norm(c)));
+        catalogue = new Map(rows.map((r) => [String(r[idCol]).trim(), { name: r[nameCol], category: catCol ? r[catCol] : null }]));
+      }
+      if (!best || score > best.score || (score === best.score && rows.length > best.rows.length)) best = { score, rows };
+    }
+    if (!best) return [];
+    if (catalogue) {
+      const keys = Object.keys(best.rows[0]);
+      const idCol = keys.find((c) => ALIAS_LOOKUP[norm(c)] === "productId");
+      const hasName = keys.some((c) => ALIAS_LOOKUP[norm(c)] === "productName");
+      const hasCat = keys.some((c) => ALIAS_LOOKUP[norm(c)] === "category");
+      if (idCol && (!hasName || !hasCat)) {
+        for (const r of best.rows) {
+          const hit = catalogue.get(String(r[idCol]).trim());
+          if (!hit) continue;
+          if (!hasName) r["Product Name"] = hit.name;
+          if (!hasCat && hit.category) r["Category"] = hit.category;
+        }
+      }
+    }
+    return best.rows;
   }
   throw new Error(`Unsupported file type: ${ext}`);
 }
@@ -98,21 +139,39 @@ function txt(v) {
   return s === "" || s.toLowerCase() === "nan" || s.toLowerCase() === "null" ? null : s;
 }
 
+const ymd = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Normalise to YYYY-MM-DD without timezone shifts: ISO strings are taken
+ * literally, Date objects (Excel cells) use their local calendar date, and
+ * dd/mm/yyyy is assumed when the first part can't be a month.
+ */
 function dateOnly(v) {
+  if (v instanceof Date) return isNaN(v) ? null : ymd(v);
+  // Excel serial date (days since 1899-12-30) — convert exactly, no timezone
+  if (typeof v === "number" && v > 20000 && v < 80000) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  }
   const t = txt(v);
   if (!t) return null;
-  const d = new Date(t);
-  if (isNaN(d)) {
-    // try dd/mm/yyyy or dd-mm-yyyy
-    const m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (m) {
-      const dd = +m[1], mm = +m[2], yy = m[3].length === 2 ? 2000 + +m[3] : +m[3];
-      const d2 = new Date(yy, mm - 1, dd);
-      return isNaN(d2) ? null : d2.toISOString().slice(0, 10);
-    }
-    return null;
+  let m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if (m) {
+    const [y, mo, d] = [+m[1], +m[2], +m[3]];
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
   }
-  return d.toISOString().slice(0, 10);
+  m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (m) {
+    let [a, b, y] = [+m[1], +m[2], m[3].length === 2 ? 2000 + +m[3] : +m[3]];
+    // Prefer day-first (common outside the US) unless that is impossible
+    let dd = a, mm = b;
+    if (b > 12 && a <= 12) { dd = b; mm = a; }
+    const d2 = new Date(y, mm - 1, dd);
+    return isNaN(d2) || d2.getMonth() !== mm - 1 ? null : ymd(d2);
+  }
+  const d = new Date(t);
+  return isNaN(d) ? null : ymd(d);
 }
 
 function timeOnly(v) {
@@ -177,8 +236,9 @@ export function normalizeRows(rawRows) {
       category: txt(rec.category),
       quantity,
       unitPrice: num(rec.unitPrice),
-      sales,
-      cost: num(rec.cost),
+      sales: sales ?? (num(rec.unitPrice) != null && quantity != null ? num(rec.unitPrice) * quantity : null),
+      // Line cost: prefer a total-cost column; otherwise unit cost × quantity
+      cost: num(rec.cost) ?? (num(rec.unitCost) != null ? num(rec.unitCost) * (quantity ?? 1) : null),
       profit: num(rec.profit),
       paymentMethod: txt(rec.paymentMethod),
       orderType: txt(rec.orderType),
@@ -187,6 +247,12 @@ export function normalizeRows(rawRows) {
       currency: txt(rec.currency),
       discount: num(rec.discount),
       tax: num(rec.tax),
+      subCategory: txt(rec.subCategory),
+      marketingChannel: txt(rec.marketingChannel),
+      marketingSpend: num(rec.marketingSpend),
+      employeeCount: num(rec.employeeCount),
+      stockQuantity: num(rec.stockQuantity),
+      raw: raw,
     });
   }
 
@@ -303,6 +369,12 @@ export async function importRecords({
       orderStatus: r.orderStatus,
       city: r.city || null,
       currency: r.currency || null,
+      subCategory: r.subCategory,
+      marketingChannel: r.marketingChannel,
+      marketingSpend: r.marketingSpend,
+      employeeCount: r.employeeCount,
+      stockQuantity: r.stockQuantity,
+      rawData: r.raw || null,
     };
 
     if (existingKeys.has(key)) {
@@ -387,6 +459,11 @@ const EXPORT_COLUMNS = [
   ["order_status", "orderStatus"],
   ["region", "city"],
   ["currency", "currency"],
+  ["sub_category", "subCategory"],
+  ["marketing_channel", "marketingChannel"],
+  ["marketing_spend", "marketingSpend"],
+  ["employee_count", "employeeCount"],
+  ["stock_quantity", "stockQuantity"],
 ];
 
 function csvEscape(v) {
@@ -408,12 +485,15 @@ export async function exportHistoryCsv(businessId, userId) {
   });
   if (records.length === 0) return null;
 
-  const header = EXPORT_COLUMNS.map(([h]) => h).join(",");
+  // Drop optional columns that are empty for every record (keeps the ML
+  // column mapper from treating blank columns as present).
+  const cols = EXPORT_COLUMNS.filter(([h, field]) =>
+    ["date", "sales"].includes(h) || records.some((r) => r[field] !== null && r[field] !== undefined && r[field] !== ""));
+
+  const header = cols.map(([h]) => h).join(",");
   const lines = [header];
   for (const r of records) {
-    lines.push(
-      EXPORT_COLUMNS.map(([, field]) => csvEscape(r[field])).join(",")
-    );
+    lines.push(cols.map(([, field]) => csvEscape(r[field])).join(","));
   }
 
   const dir = path.join(process.cwd(), "uploads", "history");
