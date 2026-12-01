@@ -22,6 +22,7 @@ import BusinessImport from "../models/businessImport.model.js";
 import BusinessKpi from "../models/businessKpi.model.js";
 import { runMLPipeline, runMLFilter, checkMLServiceHealth } from "../services/fastapi.service.js";
 import { parseFile } from "../services/fileParser.service.js";
+import { normalizeUpload } from "../services/uploadNormalize.js";
 import {
   importRecords,
   exportHistoryCsv,
@@ -53,7 +54,8 @@ const WORKBOOK_EXTS = [".xlsx", ".xls"];
 /** Latest uploaded Excel workbook (its Expenses/Marketing/Products sheets enrich analysis). */
 const latestWorkbook = async (businessId, userId) => {
   const ups = await DatasetUpload.findAll({ where: { businessId, userId }, order: [["createdAt", "DESC"]], limit: 20 });
-  const wb = ups.find((u) => WORKBOOK_EXTS.includes(path.extname(u.originalName || "").toLowerCase()) && u.filePath && fs.existsSync(u.filePath));
+  // filePath carries the real extension (e.g. a workbook unzipped from a .zip)
+  const wb = ups.find((u) => u.filePath && WORKBOOK_EXTS.includes(path.extname(u.filePath).toLowerCase()) && fs.existsSync(u.filePath));
   return wb ? { path: wb.filePath, name: wb.originalName } : null;
 };
 
@@ -152,11 +154,21 @@ export const mlUpload = asyncHandler(async (req, res) => {
   const business = await findOwnedBusiness(businessId, userId);
   if (!business) return fail(res, "Business not found.", 404);
 
-  const ext = path.extname(req.file.originalname || "").toLowerCase();
-  if (![".csv", ".xlsx", ".xls", ".json"].includes(ext)) {
+  const uploadedExt = path.extname(req.file.originalname || "").toLowerCase();
+  if (![".csv", ".xlsx", ".xls", ".json", ".zip", ".tsv", ".txt"].includes(uploadedExt)) {
     try { fs.unlinkSync(req.file.path); } catch (_) { }
-    return fail(res, `'${ext || "This"}' files can't be analysed. Upload sales data as CSV, Excel (.xlsx/.xls) or JSON.`, 415);
+    return fail(res, `'${uploadedExt || "This"}' files can't be analysed. Upload sales data as CSV, Excel (.xlsx/.xls), JSON or a ZIP containing one.`, 415);
   }
+
+  // Unzip / re-encode so the importer and the engine read the real data
+  let file;
+  try {
+    file = normalizeUpload(req.file.path, req.file.originalname);
+  } catch (err) {
+    try { fs.unlinkSync(req.file.path); } catch (_) { }
+    return fail(res, err.message || "The file could not be read.", err.status || 422);
+  }
+  const ext = file.ext;
 
   // ── 1. Record the upload in DB ────────────────────────────────────────────
   const upload = await DatasetUpload.create({
@@ -164,7 +176,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
     userId,
     originalName: req.file.originalname,
     storedFilename: req.file.filename,
-    filePath: req.file.path,
+    filePath: file.path,
     mimeType: req.file.mimetype,
     sizeBytes: req.file.size,
     status: "processing",
@@ -180,8 +192,8 @@ export const mlUpload = asyncHandler(async (req, res) => {
       businessId,
       userId,
       datasetUploadId: upload.id,
-      filePath: req.file.path,
-      fileName: req.file.originalname,
+      filePath: file.path,
+      fileName: file.name,
     });
     importStats = stats;
   } catch (err) {
@@ -196,7 +208,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
   // business_records, persist the parsed content on the upload row.
   if (!importStats?.mapped) {
     try {
-      const parsedData = await parseFile(req.file.path);
+      const parsedData = await parseFile(file.path);
       if (parsedData != null) await upload.update({ parsedData });
     } catch (parseErr) {
       console.warn("[ML] Parsed-data capture skipped:", parseErr.message);
@@ -207,8 +219,8 @@ export const mlUpload = asyncHandler(async (req, res) => {
   // When records were stored we export the complete history as a canonical
   // CSV so every metric/forecast covers all imports to date. Fall back to
   // the raw uploaded file when nothing could be normalized.
-  let mlFilePath = req.file.path;
-  let mlFileName = req.file.originalname;
+  let mlFilePath = file.path;
+  let mlFileName = file.name;
   let usedHistory = false;
   if (importStats?.mapped) {
     const historyPath = await exportHistoryCsv(businessId, userId);
@@ -222,7 +234,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
   // Workbooks: send the original too so Expenses / Marketing / Products
   // sheets are used (the history CSV only carries transactions).
   const supplementary = WORKBOOK_EXTS.includes(ext)
-    ? { path: req.file.path, name: req.file.originalname }
+    ? { path: file.path, name: file.name }
     : await latestWorkbook(businessId, userId);
 
   let mlData;
@@ -236,6 +248,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
     await upload.update({ status: "error", errorMessage: message });
     if (status === 422 && usedHistory === false) {
       try { fs.unlinkSync(req.file.path); } catch (_) { }
+      if (file.path !== req.file.path) { try { fs.unlinkSync(file.path); } catch (_) { } }
     }
     return fail(res, status === 503 ? `${message} Your records were saved and will be analysed once it is running.` : message, status);
   } finally {
@@ -281,6 +294,7 @@ export const mlUpload = asyncHandler(async (req, res) => {
     uploadId: upload.id,
     mlResultId: mlResult.id ?? mlResult?.dataValues?.id,
     import: importStats,
+    fileNotes: file.notes,
     historyRecordsUsed: usedHistory,
     summary: {
       total_records: mlData.meta?.total_records,

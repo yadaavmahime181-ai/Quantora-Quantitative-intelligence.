@@ -11,6 +11,7 @@ import existingBusinessRoutes from "./routes/existingBusiness.route.js";
 import onboardingRoutes from "./routes/onboarding.route.js";
 import mlRoutes from "./routes/ml.route.js";
 import ideaRoutes from "./routes/idea.route.js";
+import goalRoutes from "./routes/goal.route.js";
 import { assistantStatus } from "./controllers/assistant.controller.js";
 import { mlServiceHealth } from "./controllers/ml.controller.js";
 import redisClient from "./config/redis.js"; // initialises Redis on startup
@@ -81,6 +82,7 @@ const startServer = async () => {
   app.use("/api/business", businessRoutes);   // legacy
   app.use("/api/businesses", businessRoutes); // frontend uses this path
   app.use("/api/businesses", mlRoutes);        // ML analytics routes
+  app.use("/api/businesses", goalRoutes);      // owner goals tracked against analysis
   app.use("/api/onboarding", onboardingRoutes); // wizard step-by-step endpoints
   app.use("/api/analysis", analysisRoutes);
   app.use("/api/existing-business", existingBusinessRoutes);

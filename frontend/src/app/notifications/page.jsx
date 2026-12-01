@@ -7,11 +7,11 @@ import { useBusiness } from "@/context/BusinessContext";
 
 const TYPE_STYLE = {
   risk: { icon: AlertTriangle, color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
-  opportunity: { icon: Lightbulb, color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  opportunity: { icon: Lightbulb, color: "#8B1A1A", bg: "#FDF2F2", border: "#F5D0CC" },
   revenue: { icon: TrendingUp, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
   ai: { icon: Bot, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
-  data: { icon: Database, color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
-  report: { icon: FileText, color: "#0891B2", bg: "#ECFEFF", border: "#A5F3FC" },
+  data: { icon: Database, color: "#475569", bg: "#F8FAFC", border: "#E2E8F0" },
+  report: { icon: FileText, color: "#8B1A1A", bg: "#ECFEFF", border: "#A5F3FC" },
 };
 
 const FILTERS = ["All", "Risk", "Opportunity", "Revenue", "AI", "Data"];

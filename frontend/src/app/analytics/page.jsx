@@ -154,10 +154,10 @@ export default function AnalyticsPage() {
           {/* KPIs */}
           <div className="q-kpi-grid" style={{ marginBottom: 24 }}>
             {[
-              { label: "Total Revenue", value: fmt(kpis.total_revenue ?? orderList.total_sales), icon: DollarSign, color: "#2563EB" },
-              { label: "Total Orders", value: (orderList.total_orders ?? "—").toLocaleString?.() ?? "—", icon: ShoppingBag, color: "#0891B2" },
+              { label: "Total Revenue", value: fmt(kpis.total_revenue ?? orderList.total_sales), icon: DollarSign, color: "#8B1A1A" },
+              { label: "Total Orders", value: (orderList.total_orders ?? "—").toLocaleString?.() ?? "—", icon: ShoppingBag, color: "#8B1A1A" },
               { label: "Avg Order Value", value: fmt(orderList.avg_order_value ?? kpis.average_order_value), icon: TrendingUp, color: "#D97706" },
-              { label: "Customers", value: (insights.customer_analytics?.identified_customers ?? kpis.customer_count ?? "—").toLocaleString?.() ?? "—", icon: Users, color: "#7C3AED" },
+              { label: "Customers", value: (insights.customer_analytics?.identified_customers ?? kpis.customer_count ?? "—").toLocaleString?.() ?? "—", icon: Users, color: "#475569" },
               { label: "Gross Margin", value: insights.profitability?.gross_margin_pct != null ? `${Number(insights.profitability.gross_margin_pct).toFixed(1)}%` : "—", icon: TrendingUp, color: "#059669" },
               { label: "Anomaly Rate", value: kpis.anomaly_percentage != null ? `${kpis.anomaly_percentage}%` : "—", icon: AlertCircle, color: "#DC2626" },
             ].map((s) => (
@@ -174,7 +174,7 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Charts */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20, marginBottom: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20, marginBottom: 24 }}>
             {revenueChart.length > 0 && (
               <div className="q-card" style={{ padding: 20 }}>
                 <h3 style={{ fontWeight: 700, fontSize: "0.9rem", marginBottom: 14 }}>Monthly Revenue (full history)</h3>
@@ -182,15 +182,15 @@ export default function AnalyticsPage() {
                   <AreaChart data={revenueChart}>
                     <defs>
                       <linearGradient id="revG2" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563EB" stopOpacity={0.15} />
-                        <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#8B1A1A" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#8B1A1A" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--q-border)" vertical={false} />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} width={55} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
                     <Tooltip formatter={(v) => fmt(v)} contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
-                    <Area type="monotone" dataKey="revenue" stroke="#2563EB" fill="url(#revG2)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="revenue" stroke="#8B1A1A" fill="url(#revG2)" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -239,7 +239,7 @@ export default function AnalyticsPage() {
                       </td>
                       <td style={{ padding: "10px 16px" }}>{imp.totalRows?.toLocaleString() ?? "—"}</td>
                       <td style={{ padding: "10px 16px", color: "#059669", fontWeight: 600 }}>{imp.newRows ?? "—"}</td>
-                      <td style={{ padding: "10px 16px", color: "#2563EB" }}>{imp.updatedRows ?? 0}</td>
+                      <td style={{ padding: "10px 16px", color: "#8B1A1A" }}>{imp.updatedRows ?? 0}</td>
                       <td style={{ padding: "10px 16px", color: "var(--q-text-4)" }}>{imp.duplicateRows ?? 0}</td>
                       <td style={{ padding: "10px 16px" }}>
                         <span className={`q-badge ${imp.status === "completed" ? "q-badge-success" : "q-badge-danger"}`}>

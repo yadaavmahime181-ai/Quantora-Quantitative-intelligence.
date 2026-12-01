@@ -64,6 +64,29 @@ def _section(name, fn, *args, errors=None):
         return {"available": False, "reason": f"{name} could not be computed: {exc}"}
 
 
+def _series(obj, value_name: str, limit: int = 120) -> list | None:
+    """pandas Series → [{"label": index, value_name: value}] (NaN dropped)."""
+    if not isinstance(obj, pd.Series):
+        return None
+    out = []
+    for k, v in obj.items():
+        if v is None or (isinstance(v, float) and pd.isna(v)) or v is pd.NA:
+            continue
+        label = str(k.date()) if isinstance(k, pd.Timestamp) else str(k)
+        out.append({"label": label, value_name: float(v) if not isinstance(v, str) else v})
+    return out[:limit]
+
+
+def _frame(obj, index_name: str, limit: int = 120) -> list | None:
+    """pandas DataFrame → records with its index as `index_name`."""
+    if not isinstance(obj, pd.DataFrame):
+        return None
+    df = obj.reset_index()
+    df = df.rename(columns={df.columns[0]: index_name})
+    df[index_name] = df[index_name].astype(str)
+    return jsonable(df.head(limit).to_dict(orient="records"))
+
+
 def run_growth_pipeline(df: pd.DataFrame, tmpdir: str) -> dict:
     """existing_business_analysis — Modules 1-9 (Revenue, Customers, Marketing,
     Products, Operations, Financial health, Recommendation engine)."""
@@ -76,8 +99,42 @@ def run_growth_pipeline(df: pd.DataFrame, tmpdir: str) -> dict:
     cr = mr.get("customer_retention", {})
     fh = mr.get("financial_health", {})
     oe = mr.get("operational_efficiency", {})
+    mk = mr.get("marketing_performance", {})
+    pp = mr.get("product_performance", {})
     return {
         "status": "ok",
+        # Full module outputs, in the original app's order (Modules 3-9)
+        "revenue": {
+            "total_revenue": rs.get("total_revenue"),
+            "monthly_revenue": _series(rs.get("monthly_revenue"), "revenue"),
+            "mom_growth": _series(rs.get("mom_growth"), "growth_pct"),
+            "yoy_growth": _series(rs.get("yoy_growth"), "growth_pct"),
+            "best_worst_months": rs.get("best_worst_months"),
+        },
+        "customers": {
+            "new_customers_by_month": _series(cr.get("new_customers_by_month"), "new_customers"),
+            "active_customers_by_month": _series(cr.get("active_customers_by_month"), "active_customers"),
+        },
+        "marketing": {
+            "spend_by_channel": _series(mk.get("spend_by_channel"), "spend"),
+            "revenue_by_channel": _series(mk.get("revenue_by_channel"), "revenue"),
+            "roi_by_channel": _frame(mk.get("roi_by_channel"), "channel"),
+            "best_worst_channel": mk.get("best_worst_channel"),
+        } if mk else None,
+        "products": {
+            "best_selling": _series(pp.get("best_selling_products"), "revenue"),
+            "slow_moving": _series(pp.get("slow_moving_products"), "revenue"),
+            "units_sold": _series(pp.get("units_sold_by_product"), "units"),
+            "revenue_by_category": _series(pp.get("revenue_by_category"), "revenue"),
+        } if pp else None,
+        "operations": {
+            "cost_to_revenue_ratio_pct": oe.get("cost_to_revenue_ratio_pct"),
+            "cost_ratio_by_category": _frame(oe.get("cost_ratio_by_category"), "category"),
+        },
+        "financial": {
+            "overall_profit_margin_pct": fh.get("overall_profit_margin_pct"),
+            "monthly_profit": _frame(fh.get("monthly_profit"), "period"),
+        },
         "verdict": res["recommendation_report"]["overall_verdict"],
         "recommendations": res["recommendation_report"]["recommendations"],
         "skipped": res["skip_notes"],

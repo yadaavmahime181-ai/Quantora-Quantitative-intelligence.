@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Bell, Search, ChevronDown, Building2, Plus, Check } from "lucide-react";
+import { Bell, Search, ChevronDown, Building2, Plus, Check, Menu } from "lucide-react";
 import { useSelector } from "react-redux";
 import API from "@/config/api";
 
@@ -37,6 +37,12 @@ const SEARCH_ITEMS = [
   { label: "Dashboard", icon: "🏠", path: "/dashboard", keywords: "home overview" },
   { label: "New Business Analysis", icon: "💡", path: "/idea-flow", keywords: "idea startup feasibility market location competitor break even roi" },
   { label: "Saved Business Ideas", icon: "🗂️", path: "/ideas", keywords: "projects reports feasibility" },
+  { label: "Reports", icon: "📄", path: "/reports", keywords: "pdf print download business report risk customer" },
+  { label: "Goals", icon: "🎯", path: "/goals", keywords: "targets progress" },
+  { label: "Business check-up", icon: "🩺", path: "/growth", keywords: "modules cash flow retention operational efficiency" },
+  { label: "Customers", icon: "👥", path: "/customers", keywords: "rfm segments churn" },
+  { label: "Products", icon: "📦", path: "/products", keywords: "items menu inventory" },
+  { label: "Market Intelligence", icon: "🌍", path: "/market", keywords: "competitors nearby location" },
   { label: "Growth & Optimization", icon: "📈", path: "/growth", keywords: "health score risk inventory expenses action plan forecast" },
   { label: "Data Analytics & Visualization", icon: "📊", path: "/analytics/ml", keywords: "upload dataset csv excel charts data quality kpi" },
   { label: "AI Business Analyst", icon: "🤖", path: "/ai-doctor", keywords: "chat ask question assistant doctor" },
@@ -49,7 +55,7 @@ const SEARCH_ITEMS = [
   { label: "Settings", icon: "⚙️", path: "/settings", keywords: "preferences" },
 ];
 
-export default function TopBar() {
+export default function TopBar({ onMenu }) {
   const router = useRouter();
   const pathname = usePathname();
   const [showSearch, setShowSearch] = useState(false);
@@ -58,6 +64,7 @@ export default function TopBar() {
 
   const crumbs = BREADCRUMBS[pathname]
     || (pathname?.startsWith("/ideas/") ? ["Modules", "New Business Analysis", "Report"] : null)
+    || (pathname?.startsWith("/reports/") ? ["Reporting", "Reports", "Report"] : null)
     || [(pathname?.replace("/", "") || "Dashboard").replace(/[-/]/g, " ").replace(/^\w/, (c) => c.toUpperCase())];
 
   // Real logged-in user — redux auth state first, /auth/me as fallback
@@ -92,13 +99,15 @@ export default function TopBar() {
 
   return (
     <header className="q-topbar">
+      {/* Mobile menu */}
+      <button className="q-menu-btn" onClick={onMenu} aria-label="Open menu"><Menu size={20} /></button>
       {/* Breadcrumb */}
-      <nav style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <nav style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: 1, overflow: "hidden" }}>
         {crumbs.map((c, i) => (
-          <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            {i > 0 && <span style={{ color: "var(--q-text-4)", fontSize: "0.875rem" }}>/</span>}
+          <span key={i} className={i < crumbs.length - 1 ? "q-crumb-prefix" : undefined} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            {i > 0 && <span className="q-crumb-prefix" style={{ color: "var(--q-text-4)", fontSize: "0.875rem" }}>/</span>}
             <span style={{
-              fontSize: "0.875rem",
+              fontSize: "0.875rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
               fontWeight: i === crumbs.length - 1 ? 600 : 400,
               color: i === crumbs.length - 1 ? "var(--q-text-1)" : "var(--q-text-4)",
             }}>{c}</span>
@@ -107,7 +116,7 @@ export default function TopBar() {
       </nav>
 
       {/* Right actions */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         {/* Search trigger */}
         <button
           onClick={() => { setShowSearch(true); setTimeout(() => searchRef.current?.focus(), 50); }}
@@ -121,7 +130,7 @@ export default function TopBar() {
         >
           <Search size={14} />
           <span className="q-hide-mobile">Search...</span>
-          <span style={{
+          <span className="q-hide-mobile" style={{
             fontSize: "0.6875rem", fontWeight: 600, color: "var(--q-text-4)",
             background: "var(--q-surface-3)", padding: "1px 5px", borderRadius: 4,
           }}>⌘K</span>

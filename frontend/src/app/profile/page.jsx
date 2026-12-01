@@ -157,13 +157,13 @@ export default function ProfilePage() {
           {/* Subscription Card */}
           <div className="q-card" style={{ padding: 22 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <CreditCard size={16} color="#2563EB" />
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: "#FDF2F2", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <CreditCard size={16} color="#8B1A1A" />
               </div>
               <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Subscription</h3>
             </div>
 
-            <div style={{ padding: "14px 16px", background: "linear-gradient(135deg, #1D4ED8, #2563EB)", borderRadius: 10, color: "#fff", marginBottom: 14 }}>
+            <div style={{ padding: "14px 16px", background: "linear-gradient(135deg, #8B1A1A, #8B1A1A)", borderRadius: 10, color: "#fff", marginBottom: 14 }}>
               <div style={{ fontSize: "0.75rem", opacity: 0.8, marginBottom: 4 }}>Current Plan</div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, marginBottom: 8 }}>{plan.toUpperCase()}</div>
               <div style={{ fontSize: "0.8125rem", opacity: 0.9 }}>
@@ -190,7 +190,7 @@ export default function ProfilePage() {
             <h3 style={{ fontWeight: 700, fontSize: "0.9375rem", marginBottom: 16 }}>Your Businesses</h3>
             {activity.length === 0 ? (
               <p style={{ fontSize: "0.85rem", color: "var(--q-text-4)" }}>
-                No businesses yet — <button onClick={() => router.push("/businesses/new")} style={{ background: "none", border: "none", color: "#2563EB", cursor: "pointer", fontWeight: 600, fontFamily: "inherit" }}>add one</button>.
+                No businesses yet — <button onClick={() => router.push("/businesses/new")} style={{ background: "none", border: "none", color: "#8B1A1A", cursor: "pointer", fontWeight: 600, fontFamily: "inherit" }}>add one</button>.
               </p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

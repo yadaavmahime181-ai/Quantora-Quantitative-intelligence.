@@ -97,7 +97,7 @@ function HealthScore({ score, breakdown }) {
         <div style={{ position: "relative", flexShrink: 0 }}>
           <svg width={124} height={124} viewBox="0 0 124 124">
             <circle cx={62} cy={62} r={52} fill="none" stroke="var(--q-surface-3)" strokeWidth={10} />
-            <circle cx={62} cy={62} r={52} fill="none" stroke="#2563EB" strokeWidth={10}
+            <circle cx={62} cy={62} r={52} fill="none" stroke="#8B1A1A" strokeWidth={10}
               strokeDasharray={`${progress} ${circumference - progress}`}
               strokeLinecap="round" transform="rotate(-90 62 62)" />
           </svg>
@@ -129,7 +129,7 @@ function HealthScore({ score, breakdown }) {
 // ── Demo banner ───────────────────────────────────────────────────────────────
 function DemoBanner({ onExit }) {
   return (
-    <div style={{ padding: "12px 20px", background: "linear-gradient(135deg,#1e3a8a,#2563eb)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, gap: 12 }}>
+    <div style={{ padding: "12px 20px", background: "linear-gradient(135deg,#8B1A1A,#C0392B)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontSize: "1.125rem" }}>🎮</span>
         <span style={{ color: "#fff", fontSize: "0.9375rem", fontWeight: 600 }}>Demo Mode — You&apos;re viewing NovaMart sample data.</span>
@@ -270,13 +270,13 @@ export default function Dashboard() {
   const currency = resolveCurrency(m, selected);
   const fmt = (v) => v == null ? "—" : v >= 100000 ? `${currency}${(v / 100000).toFixed(1)}L` : v >= 1000 ? `${currency}${(v / 1000).toFixed(0)}K` : `${currency}${Math.round(v)}`;
   const KPIs = [
-    { label: "Revenue", value: eff ? fmt(eff.revenue ?? 0) : "—", delta: eff?.revenueDelta, up: true, sub: eff?.periodStart ? `${eff.periodStart} → ${eff.periodEnd}` : "vs last period", icon: DollarSign, color: "#2563EB" },
+    { label: "Revenue", value: eff ? fmt(eff.revenue ?? 0) : "—", delta: eff?.revenueDelta, up: true, sub: eff?.periodStart ? `${eff.periodStart} → ${eff.periodEnd}` : "vs last period", icon: DollarSign, color: "#8B1A1A" },
     { label: "Net Profit", value: eff ? fmt(eff.netProfit ?? eff.profit ?? 0) : "—", delta: eff?.profitDelta, up: true, sub: eff?.grossProfit != null && eff?.netProfit != null && eff.grossProfit !== eff.netProfit ? "after expenses" : "", icon: TrendingUp, color: "#059669" },
-    { label: "Customers", value: eff ? (eff.customers ?? eff.identifiedCustomers ?? 0).toLocaleString() : "—", delta: eff?.customersDelta, up: true, sub: eff?.walkInOrders != null ? `${eff.walkInOrders} walk-in orders` : "identified", icon: Users, color: "#7C3AED" },
+    { label: "Customers", value: eff ? (eff.customers ?? eff.identifiedCustomers ?? 0).toLocaleString() : "—", delta: eff?.customersDelta, up: true, sub: eff?.walkInOrders != null ? `${eff.walkInOrders} walk-in orders` : "identified", icon: Users, color: "#475569" },
     { label: "Churn Rate", value: eff?.churnRate != null ? `${eff.churnRate}%` : "—", delta: undefined, up: false, sub: eff?.churnWindowDays ? `${eff.churnWindowDays}-day window` : "monthly", icon: UserX, color: "#DC2626" },
     { label: "Health Score", value: eff?.healthScore != null ? `${eff.healthScore}/100` : "—", delta: undefined, up: true, sub: eff?.healthScore ? "AI-calculated" : "", icon: Activity, color: "#D97706" },
     // Order / margin cards — prefer central metrics, fall back to ML insights
-    { label: "Total Orders", value: (eff?.totalOrders ?? insights?.orders?.total_orders) != null ? Number(eff?.totalOrders ?? insights?.orders?.total_orders).toLocaleString() : "—", icon: ShoppingBag, color: "#0891B2" },
+    { label: "Total Orders", value: (eff?.totalOrders ?? insights?.orders?.total_orders) != null ? Number(eff?.totalOrders ?? insights?.orders?.total_orders).toLocaleString() : "—", icon: ShoppingBag, color: "#8B1A1A" },
     { label: "Avg Order Value", value: fmt(eff?.avgOrderValue ?? insights?.orders?.avg_order_value ?? null), icon: Receipt, color: "#D97706" },
     { label: "Profit Margin", value: (eff?.profitMarginPct ?? mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct) != null ? `${Number(eff?.profitMarginPct ?? mlKpis.profit_margin ?? insights?.profitability?.gross_margin_pct).toFixed(1)}%` : "—", icon: TrendingUp, color: "#059669" },
   ];
@@ -302,7 +302,7 @@ export default function Dashboard() {
               {greeting} 👋
             </h1>
             {selected && (
-              <span className="q-badge" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 9px" }}>
+              <span className="q-badge q-badge-accent" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 9px" }}>
                 {(selected?.businessType || selected?.industry || "").toLowerCase().includes("cafe") ? <Coffee size={13} /> : <Building2 size={13} />}
                 {selected?.businessType || selected?.industry || "Business"}
               </span>
@@ -344,7 +344,7 @@ export default function Dashboard() {
       </div>
 
       {/* Health Score + Brief */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20, marginBottom: 28 }}>
         <HealthScore score={eff?.healthScore} breakdown={eff?.breakdown} />
 
         {/* Brief */}
@@ -434,8 +434,8 @@ export default function Dashboard() {
                   <AreaChart data={eff.revenueChart}>
                     <defs>
                       <linearGradient id="revG" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563EB" stopOpacity={0.15} />
-                        <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#8B1A1A" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#8B1A1A" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="profG" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#059669" stopOpacity={0.15} />
@@ -447,7 +447,7 @@ export default function Dashboard() {
                     <YAxis tick={{ fontSize: 12, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#2563EB" strokeWidth={2} fill="url(#revG)" />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#8B1A1A" strokeWidth={2} fill="url(#revG)" />
                     <Area type="monotone" dataKey="profit" name="Profit" stroke="#059669" strokeWidth={2} fill="url(#profG)" />
                   </AreaChart>
                 ) : activeChart === "customers" ? (
@@ -457,8 +457,8 @@ export default function Dashboard() {
                     <YAxis tick={{ fontSize: 12, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="new" name="New" fill="#2563EB" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="returning" name="Returning" fill="#7C3AED" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="new" name="New" fill="#8B1A1A" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="returning" name="Returning" fill="#475569" radius={[3, 3, 0, 0]} />
                     <Bar dataKey="churned" name="Churned" fill="#DC2626" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 ) : (
@@ -468,7 +468,7 @@ export default function Dashboard() {
                     <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line type="monotone" dataKey="actual" name="Actual Revenue" stroke="#2563EB" strokeWidth={2} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="actual" name="Actual Revenue" stroke="#8B1A1A" strokeWidth={2} dot={false} connectNulls />
                     <Line type="monotone" dataKey="trend" name="Underlying Trend" stroke="#059669" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls />
                     <Line type="monotone" dataKey="seasonal" name="Seasonality" stroke="#D97706" strokeWidth={1.5} dot={false} connectNulls />
                   </LineChart>
@@ -523,9 +523,9 @@ export default function Dashboard() {
               {[
                 { label: "COGS", value: insights?.profitability?.total_cogs != null ? `${currency} ${Number(insights.profitability.total_cogs).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "—", color: "#DC2626" },
                 { label: "Anomalies", value: mlResults?.anomaly_summary?.anomaly_count != null ? `${mlResults.anomaly_summary.anomaly_count} · ${Number(mlResults.anomaly_summary.anomaly_percentage ?? 0).toFixed(1)}%` : "—", color: "#DC2626" },
-                { label: "Repeat Customers", value: insights?.customer_analytics?.repeat_customer_rate_pct != null ? `${Number(insights.customer_analytics.repeat_customer_rate_pct).toFixed(1)}%` : "—", color: "#7C3AED" },
-                { label: "Avg Orders / Customer", value: insights?.customer_analytics?.avg_orders_per_customer != null ? Number(insights.customer_analytics.avg_orders_per_customer).toFixed(1) : "—", color: "#0891B2" },
-                { label: "Top Category", value: insights?.category_performance?.[0]?.category ? String(insights.category_performance[0].category).replace(/\b\w/g, c => c.toUpperCase()) : "—", color: "#2563EB" },
+                { label: "Repeat Customers", value: insights?.customer_analytics?.repeat_customer_rate_pct != null ? `${Number(insights.customer_analytics.repeat_customer_rate_pct).toFixed(1)}%` : "—", color: "#475569" },
+                { label: "Avg Orders / Customer", value: insights?.customer_analytics?.avg_orders_per_customer != null ? Number(insights.customer_analytics.avg_orders_per_customer).toFixed(1) : "—", color: "#8B1A1A" },
+                { label: "Top Category", value: insights?.category_performance?.[0]?.category ? String(insights.category_performance[0].category).replace(/\b\w/g, c => c.toUpperCase()) : "—", color: "#8B1A1A" },
                 { label: "Next Forecast", value: insights?.demand_forecast?.forecast?.[0]?.forecast != null ? `${currency} ${Number(insights.demand_forecast.forecast[0].forecast).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "—", color: "#059669" },
               ].map(({ label, value, color }) => (
                 <div key={label} style={{ padding: "14px 16px", background: "var(--q-surface)", border: "1px solid var(--q-border)", borderRadius: 12 }}>
@@ -558,12 +558,12 @@ export default function Dashboard() {
       {!isDemo && hasInsights && (
         <div style={{ marginBottom: 28 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <Lightbulb size={18} color="#7C3AED" />
+            <Lightbulb size={18} color="#475569" />
             <h2 style={{ fontSize: "1.125rem", fontWeight: 700 }}>ML Insights</h2>
             <span className="q-badge q-badge-neutral">Generated from your data</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20 }}>
 
             {/* Best-selling items */}
             {(insights.best_selling_items || []).length > 0 && (
@@ -576,7 +576,7 @@ export default function Dashboard() {
                   {insights.best_selling_items.slice(0, 5).map((item, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: "var(--q-surface-2)", borderRadius: 8 }}>
                       <span style={{ width: 22, height: 22, borderRadius: 6, background: "#FEF3C7", color: "#D97706", fontSize: "0.72rem", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
-                      <span style={{ flex: 1, fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.product}{item.sku ? <span style={{ color: "var(--q-text-4)", fontWeight: 400, fontSize: "0.75rem" }}> · {item.sku}</span> : null}</span>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.product}{item.sku ? <span style={{ color: "var(--q-text-4)", fontWeight: 400, fontSize: "0.75rem" }}> · {item.sku}</span> : null}</span>
                       <span style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{item.orders} orders{item.quantity != null ? ` · ${item.quantity} qty` : ""}</span>
                       <span style={{ fontSize: "0.85rem", fontWeight: 700 }}>{currency} {Number(item.sales).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
                     </div>
@@ -613,7 +613,7 @@ export default function Dashboard() {
             {insights.customer_analytics && (
               <div className="q-card" style={{ padding: 20 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                  <UserCheck size={16} color="#7C3AED" />
+                  <UserCheck size={16} color="#475569" />
                   <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Customer Analytics</h3>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -655,7 +655,7 @@ export default function Dashboard() {
                     <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} width={55} tickFormatter={(v) => `${currency} ${(v / 1000).toFixed(0)}k`} />
                     <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} formatter={(v) => (v != null ? [`${currency} ${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`] : ["—"])} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="actual" name="Actual" stroke="#2563EB" strokeWidth={2} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="actual" name="Actual" stroke="#8B1A1A" strokeWidth={2} dot={false} connectNulls />
                     <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#059669" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
@@ -666,13 +666,13 @@ export default function Dashboard() {
             {(insights.category_performance || []).length > 0 && (
               <div className="q-card" style={{ padding: 20 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                  <PieChartIcon size={16} color="#0891B2" />
-                  <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Food &amp; Beverage Category Performance</h3>
+                  <PieChartIcon size={16} color="#8B1A1A" />
+                  <h3 style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Category Performance</h3>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {insights.category_performance.slice(0, 5).map((cat, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: "var(--q-surface-2)", borderRadius: 8 }}>
-                      <span style={{ width: 8, height: 8, borderRadius: "50%", background: ["#2563EB", "#059669", "#7C3AED", "#D97706", "#DC2626"][i % 5], flexShrink: 0 }} />
+                      <span style={{ width: 8, height: 8, borderRadius: "50%", background: ["#8B1A1A", "#059669", "#475569", "#D97706", "#DC2626"][i % 5], flexShrink: 0 }} />
                       <span style={{ flex: 1, fontSize: "0.85rem", fontWeight: 600 }}>{cat.category}</span>
                       <span style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{cat.orders ?? cat.items} items</span>
                       <span style={{ fontSize: "0.85rem", fontWeight: 700 }}>{currency} {Number(cat.sales).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
@@ -704,7 +704,7 @@ export default function Dashboard() {
                   </div>
                   <div style={{ padding: "10px 12px", background: "var(--q-surface-2)", borderRadius: 8 }}>
                     <div style={{ fontSize: "0.68rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", marginBottom: 3 }}>Profit Margin</div>
-                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#2563EB" }}>{Number(insights.profitability.gross_margin_pct ?? insights.profitability.profit_margin_pct ?? 0).toFixed(1)}%</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#8B1A1A" }}>{Number(insights.profitability.gross_margin_pct ?? insights.profitability.profit_margin_pct ?? 0).toFixed(1)}%</div>
                   </div>
                 </div>
               </div>
@@ -759,8 +759,8 @@ export default function Dashboard() {
                     </div>
                   ))}
                   {(insights.recommendations || []).map((rec, i) => (
-                    <div key={`c${i}`} style={{ padding: "10px 12px", background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 8 }}>
-                      <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#2563EB", marginBottom: 3 }}>💡 {rec.title}</div>
+                    <div key={`c${i}`} style={{ padding: "10px 12px", background: "var(--q-info-bg)", border: "1px solid var(--q-info-border)", borderRadius: 8 }}>
+                      <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#8B1A1A", marginBottom: 3 }}>💡 {rec.title}</div>
                       <div style={{ fontSize: "0.8rem", color: "var(--q-text-3)", lineHeight: 1.5 }}>{rec.detail}</div>
                     </div>
                   ))}
@@ -816,11 +816,11 @@ export default function Dashboard() {
               <X size={18} />
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 10, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <UploadCloud size={20} color="#2563EB" />
+              <div style={{ width: 40, height: 40, borderRadius: 10, background: "#FDF2F2", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <UploadCloud size={20} color="#8B1A1A" />
               </div>
               <div>
-                <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Upload Restaurant / Cafe Dataset</h3>
+                <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Upload Your Sales Dataset</h3>
                 <p style={{ fontSize: "0.8125rem", color: "var(--q-text-3)" }}>CSV or Excel file with orders, sales, dates, items</p>
               </div>
             </div>
@@ -851,7 +851,7 @@ export default function Dashboard() {
                   style={{ display: "none" }}
                   onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                 />
-                <FileSpreadsheet size={36} style={{ color: "#2563EB", margin: "0 auto 10px" }} />
+                <FileSpreadsheet size={36} style={{ color: "#8B1A1A", margin: "0 auto 10px" }} />
                 <div style={{ fontWeight: 600, fontSize: "0.9375rem", marginBottom: 4 }}>
                   {uploadFile ? uploadFile.name : "Click to select a CSV or Excel file"}
                 </div>

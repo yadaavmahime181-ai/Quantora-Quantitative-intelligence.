@@ -199,7 +199,7 @@ export function DataTable({ columns, rows, empty = "No data", maxHeight }) {
         <thead><tr>{columns.map((c) => <th key={c.key} style={{ textAlign: c.align || "left", whiteSpace: "nowrap" }}>{c.label}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id ?? r.name ?? r.product ?? i}>
+            <tr key={`${r.id ?? r.name ?? r.product ?? ""}-${i}`}>
               {columns.map((c) => <td key={c.key} style={{ textAlign: c.align || "left", whiteSpace: c.wrap ? "normal" : "nowrap" }}>{c.render ? c.render(r) : r[c.key] ?? "—"}</td>)}
             </tr>
           ))}
@@ -210,8 +210,10 @@ export function DataTable({ columns, rows, empty = "No data", maxHeight }) {
 }
 
 export const CHART = {
-  blue: "#2563EB", red: "#8B1A1A", green: "#059669", amber: "#D97706", violet: "#7C3AED", cyan: "#0891B2", grey: "#9CA3AF",
-  series: ["#2563EB", "#8B1A1A", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DB2777", "#65A30D"],
+  // One theme: maroon is the primary series, dark slate the contrasting one;
+  // green/amber stay reserved for profit/good and warning.
+  primary: "#8B1A1A", secondary: "#C0392B", ink: "#475569", green: "#059669", amber: "#D97706", grey: "#9CA3AF",
+  series: ["#8B1A1A", "#D97706", "#475569", "#059669", "#E07A5F", "#5C1010", "#94A3B8", "#F0B27A"],
   axis: { fontSize: 11, fill: "#6B7280" },
   grid: "#F3F4F6",
 };
@@ -225,13 +227,13 @@ export function UploadDataset({ compact = false, onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [drag, setDrag] = useState(false);
-  const ACCEPT = ".csv,.xlsx,.xls,.json";
+  const ACCEPT = ".csv,.xlsx,.xls,.json,.zip,.tsv,.txt";
 
   const pick = (f) => {
     setMsg(null);
     if (!f) return;
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!ACCEPT.split(",").includes(ext)) return setMsg({ tone: "danger", text: "Please choose a CSV, Excel (.xlsx/.xls) or JSON file." });
+    if (!ACCEPT.split(",").includes(ext)) return setMsg({ tone: "danger", text: "Please choose a CSV, Excel (.xlsx/.xls), JSON or ZIP file." });
     if (f.size > 25 * 1024 * 1024) return setMsg({ tone: "danger", text: "File is larger than 25 MB." });
     setFile(f);
   };
@@ -245,7 +247,13 @@ export function UploadDataset({ compact = false, onDone }) {
       fd.append("file", file);
       const res = await API.post(`/businesses/${selected.id}/ml-upload`, fd, { timeout: 300000 });
       const imp = res.data?.import;
-      setMsg({ tone: "success", text: `Analysed ${res.data?.summary?.cleaned_records?.toLocaleString?.() ?? ""} records${imp?.newRows != null ? ` · ${imp.newRows} new, ${imp.updatedRows} updated` : ""}.` });
+      const notes = (res.data?.fileNotes || []).join(" ");
+      if (imp && imp.mapped === false) {
+        // The engine analysed the file, but rows couldn't be stored in history
+        setMsg({ tone: "warning", text: `Analysed the file, but its rows couldn't be added to your history${imp.error ? ` (${imp.error})` : ""} — pages built on stored records (Customers, Products, Predictions) may stay empty. Check that it has a date and a sales/amount column. ${notes}` });
+      } else {
+        setMsg({ tone: "success", text: `Analysed ${res.data?.summary?.cleaned_records?.toLocaleString?.() ?? ""} records${imp?.newRows != null ? ` · ${imp.newRows} new, ${imp.updatedRows} updated` : ""}.${notes ? ` ${notes}` : ""}` });
+      }
       setFile(null);
       refreshMetrics?.();
       onDone?.(res.data);
@@ -281,7 +289,7 @@ export function UploadDataset({ compact = false, onDone }) {
           <>
             <UploadCloud size={compact ? 22 : 30} color="var(--q-text-4)" style={{ marginBottom: 8 }} />
             <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>Drop your sales file here, or click to browse</div>
-            <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginTop: 4 }}>CSV, Excel (multi-sheet supported) or JSON · up to 25 MB · columns are detected automatically</div>
+            <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginTop: 4 }}>CSV, Excel (multi-sheet supported), JSON or a ZIP of these · up to 25 MB · columns are detected automatically</div>
           </>
         )}
       </div>
@@ -322,7 +330,7 @@ export function NoAnalysis({ title, desc }) {
 export const MODULES = [
   { key: "new", title: "New Business Analysis", desc: "Test an idea before you invest: market, location, competitors, pricing, break-even, ROI and a feasibility score.", path: "/idea-flow", icon: Lightbulb, color: "#8B1A1A", bg: "#FDF2F2" },
   { key: "growth", title: "Existing Business Growth", desc: "Health score, risks, products, inventory, costs, forecasts and a prioritised action plan from your data.", path: "/growth", icon: TrendingUp, color: "#059669", bg: "#ECFDF5" },
-  { key: "analytics", title: "Data Analytics & Visualization", desc: "Upload any sales file: data quality checks, automatic KPIs, interactive charts, margins and forecasts.", path: "/analytics/ml", icon: BarChart3, color: "#2563EB", bg: "#EFF6FF" },
+  { key: "analytics", title: "Data Analytics & Visualization", desc: "Upload any sales file: data quality checks, automatic KPIs, interactive charts, margins and forecasts.", path: "/analytics/ml", icon: BarChart3, color: "#8B1A1A", bg: "#FDF2F2" },
 ];
 
 export function ModuleLauncher() {

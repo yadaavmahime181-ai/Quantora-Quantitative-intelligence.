@@ -157,7 +157,7 @@ function NotifTab() {
               <input type="checkbox" checked={prefs[key]} onChange={() => toggle(key)} style={{ opacity: 0, width: 0, height: 0 }} />
               <span style={{
                 position: "absolute", inset: 0, borderRadius: 12, cursor: "pointer",
-                background: prefs[key] ? "#2563EB" : "var(--q-surface-3)", transition: "background 0.2s",
+                background: prefs[key] ? "#8B1A1A" : "var(--q-surface-3)", transition: "background 0.2s",
               }}>
                 <span style={{
                   position: "absolute", top: 3, left: prefs[key] ? 23 : 3, width: 18, height: 18,
@@ -202,7 +202,7 @@ function SubscriptionTab() {
             <div style={{ fontSize: "0.8rem", color: "var(--q-text-4)", marginBottom: 8 }}>{label}</div>
             <div style={{ fontWeight: 700, fontSize: "1.25rem", color: "var(--q-text-1)", marginBottom: 10 }}>{value}</div>
             <div className="q-progress-track" style={{ height: 4 }}>
-              <div style={{ height: "100%", width: `${bar}%`, background: bar >= 90 ? "#DC2626" : "#2563EB", borderRadius: 2 }} />
+              <div style={{ height: "100%", width: `${bar}%`, background: bar >= 90 ? "#DC2626" : "#8B1A1A", borderRadius: 2 }} />
             </div>
           </div>
         ))}
@@ -215,7 +215,7 @@ function SubscriptionTab() {
             <tr>
               <th style={{ textAlign: "left", padding: "8px 12px", background: "var(--q-surface-2)", fontWeight: 600, color: "var(--q-text-3)" }}>Feature</th>
               <th style={{ textAlign: "center", padding: "8px 12px", background: "var(--q-surface-2)", fontWeight: 600, color: "var(--q-text-3)" }}>Free</th>
-              <th style={{ textAlign: "center", padding: "8px 12px", background: "#EFF6FF", fontWeight: 700, color: "#2563EB" }}>Pro</th>
+              <th style={{ textAlign: "center", padding: "8px 12px", background: "#FDF2F2", fontWeight: 700, color: "#8B1A1A" }}>Pro</th>
               <th style={{ textAlign: "center", padding: "8px 12px", background: "var(--q-surface-2)", fontWeight: 600, color: "var(--q-text-3)" }}>Enterprise</th>
             </tr>
           </thead>
@@ -231,7 +231,7 @@ function SubscriptionTab() {
               <tr key={feat}>
                 <td style={{ padding: "10px 12px", color: "var(--q-text-2)", borderBottom: "1px solid var(--q-border-subtle)" }}>{feat}</td>
                 {vals.map((v, i) => (
-                  <td key={i} style={{ padding: "10px 12px", textAlign: "center", borderBottom: "1px solid var(--q-border-subtle)", color: v === "—" ? "var(--q-text-4)" : "var(--q-text-1)", background: i === 1 ? "#EFF6FF22" : "none", fontWeight: i === 1 ? 600 : 400 }}>{v}</td>
+                  <td key={i} style={{ padding: "10px 12px", textAlign: "center", borderBottom: "1px solid var(--q-border-subtle)", color: v === "—" ? "var(--q-text-4)" : "var(--q-text-1)", background: i === 1 ? "#FDF2F222" : "none", fontWeight: i === 1 ? 600 : 400 }}>{v}</td>
                 ))}
               </tr>
             ))}
@@ -278,8 +278,8 @@ export default function SettingsPage() {
               style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "9px 12px", borderRadius: 8, border: "none",
-                background: tab === id ? "#EFF6FF" : "transparent",
-                color: tab === id ? "#2563EB" : "var(--q-text-3)",
+                background: tab === id ? "#FDF2F2" : "transparent",
+                color: tab === id ? "#8B1A1A" : "var(--q-text-3)",
                 fontWeight: tab === id ? 600 : 500, fontSize: "0.9rem",
                 cursor: "pointer", fontFamily: "inherit", textAlign: "left",
                 transition: "all 0.15s",

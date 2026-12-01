@@ -41,6 +41,7 @@ import BusinessRecord from "../models/businessRecord.model.js";
 import BusinessImport from "../models/businessImport.model.js";
 import BusinessKpi from "../models/businessKpi.model.js";
 import IdeaProject from "../models/ideaProject.model.js";
+import BusinessGoal from "../models/businessGoal.model.js";
 
 // ════════════════════════════════════════════════════════════
 // EXISTING ASSOCIATIONS (unchanged)
@@ -205,9 +206,14 @@ BusinessKpi.belongsTo(Business, { foreignKey: "businessId", as: "business" });
 User.hasMany(IdeaProject, { foreignKey: "userId", as: "ideaProjects", onDelete: "CASCADE" });
 IdeaProject.belongsTo(User, { foreignKey: "userId", as: "user" });
 
+// Business ↔ BusinessGoals (owner-set targets tracked against the analysis)
+Business.hasMany(BusinessGoal, { foreignKey: "businessId", as: "goals", onDelete: "CASCADE" });
+BusinessGoal.belongsTo(Business, { foreignKey: "businessId", as: "business" });
+
 // ════════════════════════════════════════════════════════════
 export {
   IdeaProject,
+  BusinessGoal,
   // existing
   User, Business, BusinessMetric, Competitor,
   ExistingBusiness, Financial, MarketResearch,

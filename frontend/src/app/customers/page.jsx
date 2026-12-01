@@ -8,7 +8,7 @@ import { Users, Repeat, Wallet, UserCheck, Plus, Info, Crown, Star, User } from 
 
 const SEG_META = {
   VIP: { icon: Crown, color: "#D97706", bg: "#FEF3C7" },
-  Regular: { icon: Star, color: "#2563EB", bg: "#DBEAFE" },
+  Regular: { icon: Star, color: "#8B1A1A", bg: "#FDF2F2" },
   Occasional: { icon: User, color: "#6B7280", bg: "#F3F4F6" },
   New: { icon: UserCheck, color: "#059669", bg: "#D1FAE5" },
 };
@@ -91,11 +91,11 @@ export default function CustomersPage() {
           {/* KPI strip */}
           <div className="q-kpi-grid" style={{ marginBottom: 24 }}>
             {[
-              { label: "Identified Customers", value: Number(data.totalCustomers || 0).toLocaleString(), icon: Users, color: "#7C3AED" },
+              { label: "Identified Customers", value: Number(data.totalCustomers || 0).toLocaleString(), icon: Users, color: "#475569" },
               { label: "Repeat Rate", value: data.repeatRatePct != null ? `${data.repeatRatePct}%` : "—", icon: Repeat, color: "#059669" },
-              { label: "Avg Orders / Customer", value: data.avgOrdersPerCustomer ?? "—", icon: UserCheck, color: "#2563EB" },
+              { label: "Avg Orders / Customer", value: data.avgOrdersPerCustomer ?? "—", icon: UserCheck, color: "#8B1A1A" },
               { label: "Avg Spend / Customer", value: fmt(data.avgSpendPerCustomer), icon: Wallet, color: "#D97706" },
-              { label: "Walk-in Orders", value: (data.walkInOrders || 0).toLocaleString(), icon: Info, color: "#0891B2" },
+              { label: "Walk-in Orders", value: (data.walkInOrders || 0).toLocaleString(), icon: Info, color: "#8B1A1A" },
             ].map((s) => (
               <div key={s.label} className="q-card" style={{ padding: "16px 18px", display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ width: 38, height: 38, borderRadius: 10, background: s.color + "18", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>

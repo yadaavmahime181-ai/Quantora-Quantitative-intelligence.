@@ -85,7 +85,7 @@ export default function Signup() {
         <div style={{ position: "relative", zIndex: 1, flex: 1 }}>
           <h1 style={{ color: "#fff", fontSize: "2.375rem", fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.03em", marginBottom: 18 }}>
             Start making smarter<br />
-            <span style={{ background: "linear-gradient(90deg,#60a5fa,#a78bfa)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>decisions today.</span>
+            <span style={{ background: "linear-gradient(90deg,#F1948A,#94A3B8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>decisions today.</span>
           </h1>
           <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "1rem", lineHeight: 1.75, marginBottom: 40 }}>
             Free to start. No credit card needed. Join thousands of entrepreneurs using Quantora to grow smarter.
@@ -117,7 +117,7 @@ export default function Signup() {
             <h2 style={{ fontSize: "1.625rem", fontWeight: 800, color: "#0f172a", marginBottom: 8, letterSpacing: "-0.025em" }}>Create your account</h2>
             <p style={{ color: "#64748b", fontSize: "0.9375rem" }}>
               Already have one?{" "}
-              <button onClick={() => router.push("/login")} style={{ color: "#2563eb", fontWeight: 600, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>Sign in</button>
+              <button onClick={() => router.push("/login")} style={{ color: "#8B1A1A", fontWeight: 600, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>Sign in</button>
             </p>
           </div>
 
@@ -133,7 +133,7 @@ export default function Signup() {
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#374151", marginBottom: 6 }}>Full Name</label>
               <input style={inputStyle} placeholder="Iqra Hussain" value={form.name} onChange={e => set("name", e.target.value)} required
-                onFocus={e => e.target.style.borderColor = "#2563eb"}
+                onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                 onBlur={e => e.target.style.borderColor = "#e2e8f0"}
               />
             </div>
@@ -142,7 +142,7 @@ export default function Signup() {
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#374151", marginBottom: 6 }}>Email address</label>
               <input style={inputStyle} type="email" placeholder="you@company.com" value={form.email} onChange={e => set("email", e.target.value)} required autoComplete="email"
-                onFocus={e => e.target.style.borderColor = "#2563eb"}
+                onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                 onBlur={e => e.target.style.borderColor = "#e2e8f0"}
               />
             </div>
@@ -152,7 +152,7 @@ export default function Signup() {
               <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#374151", marginBottom: 6 }}>Password</label>
               <div style={{ position: "relative" }}>
                 <input style={{ ...inputStyle, paddingRight: 44 }} type={showPwd ? "text" : "password"} placeholder="Min. 8 characters, letters + numbers" value={form.password} onChange={e => set("password", e.target.value)} required
-                  onFocus={e => e.target.style.borderColor = "#2563eb"}
+                  onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                   onBlur={e => e.target.style.borderColor = "#e2e8f0"}
                 />
                 <button type="button" onClick={() => setShowPwd(!showPwd)} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#94a3b8" }}>
@@ -174,7 +174,7 @@ export default function Signup() {
               <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#374151", marginBottom: 6 }}>Confirm Password</label>
               <div style={{ position: "relative" }}>
                 <input style={{ ...inputStyle, paddingRight: 44, borderColor: form.confirm && form.confirm !== form.password ? "#ef4444" : "#e2e8f0" }} type={showCfm ? "text" : "password"} placeholder="Repeat password" value={form.confirm} onChange={e => set("confirm", e.target.value)} required
-                  onFocus={e => e.target.style.borderColor = "#2563eb"}
+                  onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                   onBlur={e => e.target.style.borderColor = form.confirm && form.confirm !== form.password ? "#ef4444" : "#e2e8f0"}
                 />
                 <button type="button" onClick={() => setShowCfm(!showCfm)} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#94a3b8" }}>
@@ -188,20 +188,20 @@ export default function Signup() {
 
             {/* Terms */}
             <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", marginBottom: 22 }}>
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 3, flexShrink: 0, width: 16, height: 16, accentColor: "#2563eb" }} />
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 3, flexShrink: 0, width: 16, height: 16, accentColor: "#8B1A1A" }} />
               <span style={{ fontSize: "0.875rem", color: "#64748b", lineHeight: 1.5 }}>
-                I agree to the <a href="#" style={{ color: "#2563eb" }}>Terms of Service</a> and <a href="#" style={{ color: "#2563eb" }}>Privacy Policy</a>
+                I agree to the <a href="#" style={{ color: "#8B1A1A" }}>Terms of Service</a> and <a href="#" style={{ color: "#8B1A1A" }}>Privacy Policy</a>
               </span>
             </label>
 
             <button type="submit" disabled={loading}
               style={{
                 width: "100%", padding: "13px 24px",
-                background: loading ? "#475569" : "linear-gradient(135deg,#1e3a8a,#2563eb)",
+                background: loading ? "#475569" : "linear-gradient(135deg,#8B1A1A,#C0392B)",
                 color: "#fff", border: "none", borderRadius: 10,
                 fontSize: "0.9375rem", fontWeight: 700, cursor: loading ? "not-allowed" : "pointer",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                fontFamily: "inherit", boxShadow: "0 4px 14px rgba(37,99,235,0.35)",
+                fontFamily: "inherit", boxShadow: "0 4px 14px rgba(139,26,26,0.35)",
               }}>
               {loading ? (
                 <><div style={{ width: 18, height: 18, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "#fff", animation: "q-spin 0.6s linear infinite" }} />Creating account...</>

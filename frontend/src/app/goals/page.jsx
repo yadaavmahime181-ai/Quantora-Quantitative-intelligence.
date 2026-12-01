@@ -1,103 +1,169 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useBusiness } from "@/context/BusinessContext";
-import { Flag, Plus, DollarSign, Users, TrendingUp, Target, Percent } from "lucide-react";
-import { useState } from "react";
+/**
+ * Goals — the owner sets a target for one measurable metric; the current
+ * value always comes from the latest analysis of their data. Revenue goals
+ * are also checked against the revenue forecast (labelled as a prediction).
+ */
+import { useCallback, useEffect, useState } from "react";
+import { Flag, Plus, Trash2, X, Target, CheckCircle2 } from "lucide-react";
+import API from "@/config/api";
+import { useEngine, useMoney, PageHeader, Card, Empty, NoAnalysis, KindTag, Bar, fmtPct, fmtNum } from "@/components/q/ui";
 
-function GoalCard({ goal }) {
-  const { title, icon: Icon, current, target, fmt, deadline, status, confidence } = goal;
-  const colors = { "On Track": { c: "#059669", bg: "#ECFDF5", bar: "#059669" }, "Needs Work": { c: "#D97706", bg: "#FFFBEB", bar: "#D97706" }, "Behind": { c: "#DC2626", bg: "#FEF2F2", bar: "#DC2626" } };
-  const meta = colors[status] || colors["On Track"];
-  const isReduce = current > target;
-  const progress = isReduce
-    ? Math.max(0, Math.min(100, ((current * 1.2 - current) / (current * 1.2 - target)) * 100))
-    : Math.min(100, (current / target) * 100);
+/** Metric definitions: how to read the current value from the engine output. */
+const METRICS = {
+  monthly_revenue: { label: "Monthly revenue", kind: "money", read: (e) => {
+    const m = (e.sales?.monthly || []).filter((x) => !x.partial).slice(-3);
+    return m.length ? m.reduce((a, x) => a + (x.revenue || 0), 0) / m.length : null;
+  }, basis: "average of the last 3 complete months" },
+  gross_margin_pct: { label: "Gross margin", kind: "pct", read: (e) => e.summary?.gross_margin_pct, basis: "over the full period" },
+  customers: { label: "Identified customers", kind: "num", read: (e) => e.summary?.customers, basis: "unique customers in your data" },
+  repeat_rate_pct: { label: "Repeat-customer rate", kind: "pct", read: (e) => e.customers?.repeat_rate_pct, basis: "customers who bought more than once" },
+  avg_order_value: { label: "Average order value", kind: "money", read: (e) => e.summary?.avg_order_value, basis: "revenue ÷ orders" },
+  health_score: { label: "Business health score", kind: "score", read: (e) => e.health?.score, basis: "Quantora health score (0–100)" },
+};
 
+function useGoals(businessId) {
+  const [goals, setGoals] = useState(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    if (!businessId) return;
+    API.get(`/businesses/${businessId}/goals`).then((r) => { setGoals(r.data.goals || []); setError(""); })
+      .catch((err) => { setGoals([]); setError(err.response?.data?.message || "Could not load goals."); });
+  }, [businessId]);
+  useEffect(() => { load(); }, [load]);
+  return { goals, error, reload: load };
+}
+
+function forecastCheck(e, goal) {
+  if (goal.metric !== "monthly_revenue" || !goal.deadline) return null;
+  const fc = e.forecast?.revenue;
+  if (!fc?.available) return null;
+  const month = goal.deadline.slice(0, 7);
+  const pts = (fc.forecast || []).filter((p) => p.period <= month);
+  const pt = pts[pts.length - 1];
+  if (!pt) return { text: `The forecast covers ${fc.horizon_months} months, which ends before this deadline.`, ok: null };
+  return pt.value >= goal.target
+    ? { text: `Forecast for ${pt.label}: ${Math.round(pt.value).toLocaleString()} — on course to reach the target.`, ok: true }
+    : { text: `Forecast for ${pt.label}: ${Math.round(pt.value).toLocaleString()} — below the target at the current trend.`, ok: false };
+}
+
+function GoalCard({ goal, e, fmt, onDelete }) {
+  const m = METRICS[goal.metric];
+  const current = m.read(e);
+  const start = goal.baseline ?? 0;
+  const progress = current == null ? 0 : goal.target === start ? 100 : Math.max(0, Math.min(100, ((current - start) / (goal.target - start)) * 100));
+  const achieved = current != null && current >= goal.target;
+  const overdue = !achieved && goal.deadline && new Date(goal.deadline) < new Date(new Date().toDateString());
+  const status = achieved ? { label: "Achieved", cls: "q-badge-success" } : overdue ? { label: "Deadline passed", cls: "q-badge-danger" } : { label: "In progress", cls: "q-badge-neutral" };
+  const fc = forecastCheck(e, goal);
   return (
-    <div className="q-card" style={{ padding: 22 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: meta.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Icon size={17} style={{ color: meta.c }} />
-          </div>
-          <h3 style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--q-text-1)" }}>{title}</h3>
+    <Card>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+        <div>
+          <div style={{ fontWeight: 700 }}>{m.label}: {fmt(goal.metric, goal.target)}</div>
+          <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{goal.deadline ? `by ${new Date(goal.deadline).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : "no deadline"}{goal.note ? ` · ${goal.note}` : ""}</div>
         </div>
-        <span style={{ fontSize: "0.75rem", fontWeight: 600, padding: "3px 10px", borderRadius: 100, background: meta.bg, color: meta.c, border: `1px solid ${meta.bg}` }}>{status}</span>
-      </div>
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, alignItems: "flex-end" }}>
-          <div>
-            <div style={{ fontSize: "0.75rem", color: "var(--q-text-4)", marginBottom: 2 }}>Current</div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 800 }}>{fmt(current)}</div>
-          </div>
-          <div style={{ fontSize: "1.5rem", fontWeight: 800, color: meta.bar }}>{Math.round(progress)}%</div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--q-text-4)", marginBottom: 2 }}>Target</div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 800 }}>{fmt(target)}</div>
-          </div>
-        </div>
-        <div className="q-progress-track" style={{ height: 8 }}>
-          <div style={{ height: "100%", width: `${progress}%`, background: meta.bar, borderRadius: 4 }} />
+        <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+          <span className={`q-badge ${status.cls}`}>{status.label}</span>
+          <button className="q-btn q-btn-ghost q-btn-sm" onClick={() => onDelete(goal)} aria-label="Delete goal" title="Delete goal"><Trash2 size={14} /></button>
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span style={{ fontSize: "0.8125rem", color: "var(--q-text-3)" }}>Deadline: <strong>{deadline}</strong></span>
-        {confidence && <span style={{ fontSize: "0.8125rem", color: confidence >= 70 ? "#059669" : confidence >= 50 ? "#D97706" : "#DC2626", fontWeight: 600 }}>AI: {confidence}% confident</span>}
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: 6 }}>
+        <span>Now: <b>{fmt(goal.metric, current)}</b> <span style={{ color: "var(--q-text-4)" }}>({m.basis})</span></span>
+        <span style={{ fontWeight: 700 }}>{Math.round(progress)}%</span>
       </div>
+      <Bar value={progress} color={achieved ? "var(--q-success)" : overdue ? "var(--q-danger)" : "var(--q-accent)"} height={8} />
+      {goal.baseline != null && <div style={{ fontSize: "0.74rem", color: "var(--q-text-4)", marginTop: 6 }}>Started from {fmt(goal.metric, goal.baseline)}</div>}
+      {fc && <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 10, fontSize: "0.8rem", color: fc.ok === false ? "var(--q-warning)" : "var(--q-text-2)" }}><KindTag kind="prediction" />{fc.text}</div>}
+    </Card>
+  );
+}
+
+function AddGoal({ e, businessId, fmt, onDone, onClose }) {
+  const [metric, setMetric] = useState("monthly_revenue");
+  const [target, setTarget] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const current = METRICS[metric].read(e);
+  const save = async (ev) => {
+    ev.preventDefault();
+    setErr("");
+    const t = Number(target);
+    if (!target || !Number.isFinite(t) || t <= 0) { setErr("Enter a target greater than zero."); return; }
+    setBusy(true);
+    try {
+      await API.post(`/businesses/${businessId}/goals`, { metric, target: t, deadline: deadline || null, note, baseline: current });
+      onDone();
+    } catch (error) {
+      setErr(error.response?.data?.message || "Could not save the goal.");
+    } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={onClose}>
+      <form className="q-card" style={{ width: "100%", maxWidth: 460, padding: 24 }} onClick={(ev) => ev.stopPropagation()} onSubmit={save}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>New goal</h3>
+          <button type="button" className="q-btn q-btn-ghost q-btn-sm" onClick={onClose} aria-label="Close"><X size={16} /></button>
+        </div>
+        <label className="q-label" htmlFor="g-metric">Metric</label>
+        <select id="g-metric" className="q-input" value={metric} onChange={(ev) => setMetric(ev.target.value)} style={{ marginBottom: 6 }}>
+          {Object.entries(METRICS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+        </select>
+        <div style={{ fontSize: "0.78rem", color: "var(--q-text-3)", marginBottom: 14 }}>Current value: <b>{fmt(metric, current)}</b> ({METRICS[metric].basis})</div>
+        <label className="q-label" htmlFor="g-target">Target</label>
+        <input id="g-target" className="q-input" type="number" min="0" step="any" value={target} onChange={(ev) => setTarget(ev.target.value)} placeholder={METRICS[metric].kind === "pct" ? "e.g. 20 (percent)" : "e.g. 500000"} style={{ marginBottom: 14 }} />
+        <label className="q-label" htmlFor="g-deadline">Deadline (optional)</label>
+        <input id="g-deadline" className="q-input" type="date" value={deadline} onChange={(ev) => setDeadline(ev.target.value)} style={{ marginBottom: 14 }} />
+        <label className="q-label" htmlFor="g-note">Note (optional)</label>
+        <input id="g-note" className="q-input" value={note} maxLength={300} onChange={(ev) => setNote(ev.target.value)} placeholder="e.g. Festive season push" style={{ marginBottom: 14 }} />
+        {err && <div className="q-alert q-alert-danger" style={{ fontSize: "0.84rem", color: "var(--q-danger)", marginBottom: 12 }}>{err}</div>}
+        <button className="q-btn q-btn-primary" style={{ width: "100%" }} disabled={busy}>{busy ? "Saving…" : "Save goal"}</button>
+      </form>
     </div>
   );
 }
 
-const DEMO_GOALS = [
-  { id: 1, title: "Reach ₹20L Monthly Revenue", icon: DollarSign, current: 1240000, target: 2000000, fmt: v => `₹${(v/100000).toFixed(1)}L`, deadline: "Dec 31, 2026", status: "On Track",   confidence: 76 },
-  { id: 2, title: "Grow to 12,000 Customers",    icon: Users,      current: 8420,    target: 12000,   fmt: v => v.toLocaleString(),                deadline: "Mar 31, 2027", status: "On Track",   confidence: 68 },
-  { id: 3, title: "Reduce Churn to 2.5%",        icon: TrendingUp, current: 4.2,     target: 2.5,     fmt: v => `${v}%`,                           deadline: "Dec 31, 2026", status: "Needs Work", confidence: 54 },
-  { id: 4, title: "Achieve 40% Gross Margin",    icon: Percent,    current: 25.8,    target: 40,      fmt: v => `${v}%`,                           deadline: "Jun 30, 2027", status: "Behind",     confidence: 41 },
-  { id: 5, title: "Reduce CAC Below ₹900",       icon: Target,     current: 1120,    target: 900,     fmt: v => `₹${v.toLocaleString()}`,          deadline: "Dec 31, 2026", status: "On Track",   confidence: 71 },
-];
-
 export default function GoalsPage() {
-  const router = useRouter();
-  const { isDemo, selected, metrics } = useBusiness();
-  const goals = isDemo ? DEMO_GOALS : (metrics?.goals || []);
+  const { engine: e, loading, selected } = useEngine();
+  const { money } = useMoney();
+  const { goals, error, reload } = useGoals(selected?.id);
+  const [adding, setAdding] = useState(false);
 
+  const fmt = (metric, v) => {
+    if (v == null || Number.isNaN(Number(v))) return "—";
+    const k = METRICS[metric].kind;
+    return k === "money" ? money(v, false) : k === "pct" ? fmtPct(v) : k === "score" ? `${Math.round(v)}/100` : fmtNum(v);
+  };
+  const remove = async (g) => {
+    if (!window.confirm(`Delete the goal "${METRICS[g.metric].label}: ${fmt(g.metric, g.target)}"?`)) return;
+    try { await API.delete(`/businesses/${selected.id}/goals/${g.id}`); } finally { reload(); }
+  };
+
+  if (!selected) return <div className="q-page-shell"><PageHeader icon={Flag} title="Goals" /><NoAnalysis title="Add your business" desc="Goals are tracked against a business's analysed data." /></div>;
+  if (loading && !e) return <div className="q-page-shell"><div style={{ display: "flex", justifyContent: "center", padding: 80 }}><div className="q-spinner" style={{ width: 32, height: 32 }} /></div></div>;
+  if (!e) return <div className="q-page-shell"><PageHeader icon={Flag} title="Goals" /><NoAnalysis title="Upload your data first" desc="Goal progress is measured from your analysed sales data." /></div>;
+
+  const achieved = (goals || []).filter((g) => { const c = METRICS[g.metric]?.read(e); return c != null && c >= g.target; }).length;
   return (
     <div className="q-page-shell">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <h1 className="q-page-title">Business Goals</h1>
-            <span className="q-badge q-badge-neutral">{goals.length} Active</span>
-            {isDemo && <span className="q-badge q-badge-info">Demo Data</span>}
-          </div>
-          <p className="q-page-subtitle">Track progress toward your targets · AI uses these to rank recommendations</p>
-        </div>
-        <button className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6 }}><Plus size={15} /> Add Goal</button>
-      </div>
-
-      {isDemo && (
-        <div style={{ padding: 16, background: "#EFF6FF", borderRadius: 12, border: "1px solid #BFDBFE", marginBottom: 24, display: "flex", gap: 12 }}>
-          <span style={{ fontSize: "1.25rem" }}>🤖</span>
-          <p style={{ fontSize: "0.875rem", color: "#1D4ED8", lineHeight: 1.65 }}>
-            <strong>AI is using your goals to rank actions.</strong> Your &quot;Reach ₹20L revenue&quot; goal drives 3 of your top 5 recommendations. Churn reduction goal needs attention — at current rate you may miss the Dec 31 target.
-          </p>
-        </div>
-      )}
-
-      {goals.length === 0 ? (
-        <div style={{ maxWidth: 480, margin: "60px auto", textAlign: "center" }}>
-          <div style={{ fontSize: "3rem", opacity: 0.3, marginBottom: 14 }}>🎯</div>
-          <h2 style={{ fontWeight: 700, fontSize: "1.25rem", marginBottom: 12 }}>No goals yet</h2>
-          <p style={{ color: "var(--q-text-3)", lineHeight: 1.7, marginBottom: 24 }}>
-            Set revenue, customer, or efficiency goals. AI will use them to prioritize recommendations and track progress automatically.
-          </p>
-          <button className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6 }}><Plus size={14} /> Set Your First Goal</button>
-        </div>
+      <PageHeader icon={Flag} title="Goals" subtitle={`${selected.businessName} · progress measured from your latest analysis`}
+        actions={<button className="q-btn q-btn-primary q-btn-sm" onClick={() => setAdding(true)}><Plus size={15} /> Add goal</button>} />
+      {error && <div className="q-alert q-alert-danger" style={{ marginBottom: 14, color: "var(--q-danger)" }}>{error}</div>}
+      {goals === null ? (
+        <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><div className="q-spinner" style={{ width: 26, height: 26 }} /></div>
+      ) : goals.length === 0 ? (
+        <Empty icon={Target} title="No goals yet" desc="Set a target — for example monthly revenue, gross margin or repeat customers — and Quantora tracks it every time your data is analysed." action={<button className="q-btn q-btn-primary q-btn-sm" onClick={() => setAdding(true)}><Plus size={14} /> Add your first goal</button>} />
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 16 }}>
-          {goals.map(goal => <GoalCard key={goal.id} goal={goal} />)}
-        </div>
+        <>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: "0.85rem", color: "var(--q-text-3)", marginBottom: 14 }}><CheckCircle2 size={15} color="var(--q-success)" /> {achieved} of {goals.length} goal{goals.length > 1 ? "s" : ""} achieved</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))", gap: 14 }}>
+            {goals.filter((g) => METRICS[g.metric]).map((g) => <GoalCard key={g.id} goal={g} e={e} fmt={fmt} onDelete={remove} />)}
+          </div>
+        </>
       )}
+      {adding && <AddGoal e={e} businessId={selected.id} fmt={fmt} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />}
     </div>
   );
 }

@@ -91,7 +91,7 @@ export default function IdeaReport() {
         <div style={{ height: 280 }}>
           <ResponsiveContainer>
             <LineChart data={chart}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="month" tick={CHART.axis} interval={2} /><YAxis tick={CHART.axis} tickFormatter={money} width={80} /><Tooltip {...tip} formatter={(v, n) => [money(v), n]} /><Legend wrapperStyle={{ fontSize: 12 }} /><ReferenceLine y={0} stroke="#DC2626" strokeDasharray="4 4" />
-              <Line dataKey="conservative" name="Cash — conservative" stroke={CHART.amber} dot={false} /><Line dataKey="moderate" name="Cash — moderate" stroke={CHART.blue} strokeWidth={2} dot={false} /><Line dataKey="optimistic" name="Cash — optimistic" stroke={CHART.green} dot={false} />
+              <Line dataKey="conservative" name="Cash — conservative" stroke={CHART.amber} dot={false} /><Line dataKey="moderate" name="Cash — moderate" stroke={CHART.primary} strokeWidth={2} dot={false} /><Line dataKey="optimistic" name="Cash — optimistic" stroke={CHART.green} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

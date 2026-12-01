@@ -103,8 +103,8 @@ function Overview({ e, legacy, money }) {
         <div style={{ height: 300 }}>
           <ResponsiveContainer>
             <ComposedChart data={sl.monthly}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="label" tick={CHART.axis} minTickGap={20} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={78} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} />
-              <RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[3, 3, 0, 0]}>{(sl.monthly || []).map((m) => <Cell key={m.period} fillOpacity={m.partial ? 0.35 : 1} />)}</RBar>
-              {sl.monthly?.some((m) => m.cost != null) && <Line dataKey="cost" name="Cost" stroke={CHART.red} dot={false} strokeWidth={2} />}
+              <RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[3, 3, 0, 0]}>{(sl.monthly || []).map((m) => <Cell key={m.period} fillOpacity={m.partial ? 0.35 : 1} />)}</RBar>
+              {sl.monthly?.some((m) => m.cost != null) && <Line dataKey="cost" name="Cost" stroke={CHART.ink} dot={false} strokeWidth={2} />}
               {sl.monthly?.some((m) => m.profit != null) && <Line dataKey="profit" name="Profit" stroke={CHART.green} dot={false} strokeWidth={2} />}
             </ComposedChart>
           </ResponsiveContainer>
@@ -116,11 +116,11 @@ function Overview({ e, legacy, money }) {
       </Grid>
       <Grid cols={2}>
         <Card title="Sales by weekday" sub="Average revenue per trading day">
-          <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={sl.weekday}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="day" tick={CHART.axis} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={70} /><Tooltip {...tip} formatter={(v) => money(v, false)} /><RBar dataKey="avg_per_day" name="Avg per day" fill={CHART.violet} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={sl.weekday}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="day" tick={CHART.axis} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={70} /><Tooltip {...tip} formatter={(v) => money(v, false)} /><RBar dataKey="avg_per_day" name="Avg per day" fill={CHART.secondary} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </Card>
         {peak?.hourly?.length ? (
           <Card title="Peak business hours" sub={peak.peak_label ? `Busiest: ${peak.peak_label}` : ""}>
-            <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={peak.hourly}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey={peak.hourly[0].label ? "label" : "hour"} tick={CHART.axis} /><YAxis tick={CHART.axis} /><Tooltip {...tip} /><RBar dataKey="orders" name="Orders" fill={CHART.cyan} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
+            <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={peak.hourly}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey={peak.hourly[0].label ? "label" : "hour"} tick={CHART.axis} /><YAxis tick={CHART.axis} /><Tooltip {...tip} /><RBar dataKey="orders" name="Orders" fill={CHART.primary} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
           </Card>
         ) : (
           <Card title="Top products">
@@ -140,9 +140,9 @@ function DimChart({ title, rows, money, horizontal }) {
       <div style={{ height: 260 }}>
         <ResponsiveContainer>
           {horizontal ? (
-            <BarChart data={data} layout="vertical" margin={{ left: 10 }}><CartesianGrid stroke={CHART.grid} horizontal={false} /><XAxis type="number" tick={CHART.axis} tickFormatter={(v) => money(v)} /><YAxis type="category" dataKey="name" tick={CHART.axis} width={100} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[0, 3, 3, 0]} />{data[0].profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[0, 3, 3, 0]} />}</BarChart>
+            <BarChart data={data} layout="vertical" margin={{ left: 10 }}><CartesianGrid stroke={CHART.grid} horizontal={false} /><XAxis type="number" tick={CHART.axis} tickFormatter={(v) => money(v)} /><YAxis type="category" dataKey="name" tick={CHART.axis} width={100} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[0, 3, 3, 0]} />{data[0].profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[0, 3, 3, 0]} />}</BarChart>
           ) : (
-            <BarChart data={data}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="name" tick={CHART.axis} interval={0} angle={-15} textAnchor="end" height={50} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={72} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} /><RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[3, 3, 0, 0]} />{data[0].profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[3, 3, 0, 0]} />}</BarChart>
+            <BarChart data={data}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="name" tick={CHART.axis} interval={0} angle={-15} textAnchor="end" height={50} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={72} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} /><RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[3, 3, 0, 0]} />{data[0].profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[3, 3, 0, 0]} />}</BarChart>
           )}
         </ResponsiveContainer>
       </div>
@@ -311,7 +311,7 @@ function TrendAnomalies({ e, money }) {
       <Card title="Trend & seasonality decomposition" sub={d.trend_available ? "STL: actual revenue split into long-term trend and repeating seasonal pattern" : "Needs 12+ complete months without gaps"} style={{ marginBottom: 16 }}>
         {d.trend_available ? (
           <div style={{ height: 300 }}><ResponsiveContainer><ComposedChart data={d.trend_decomposition}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="period" tick={CHART.axis} minTickGap={20} /><YAxis yAxisId="l" tick={CHART.axis} tickFormatter={(v) => money(v)} width={78} /><YAxis yAxisId="r" orientation="right" tick={CHART.axis} tickFormatter={(v) => money(v)} width={70} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} />
-            <Area yAxisId="l" dataKey="actual" name="Actual" fill={CHART.blue} fillOpacity={0.1} stroke={CHART.blue} /><Line yAxisId="l" dataKey="trend" name="Trend" stroke={CHART.red} strokeWidth={2} dot={false} /><Line yAxisId="r" dataKey="seasonal" name="Seasonal effect" stroke={CHART.amber} dot={false} />
+            <Area yAxisId="l" dataKey="actual" name="Actual" fill={CHART.primary} fillOpacity={0.1} stroke={CHART.primary} /><Line yAxisId="l" dataKey="trend" name="Trend" stroke={CHART.ink} strokeWidth={2} dot={false} /><Line yAxisId="r" dataKey="seasonal" name="Seasonal effect" stroke={CHART.amber} dot={false} />
           </ComposedChart></ResponsiveContainer></div>
         ) : <Empty title="Decomposition unavailable" desc="Upload at least 12 consecutive months of data." />}
       </Card>
@@ -370,7 +370,7 @@ function Explore({ selected, money }) {
             <Stat label="Avg order value" value={money(res.kpis?.average_order_value, false)} />
           </Grid>
           <Grid cols={2}>
-            <Card title="Monthly revenue (filtered)"><div style={{ height: 240 }}><ResponsiveContainer><BarChart data={res.charts?.revenue}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="month" tick={CHART.axis} minTickGap={20} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={72} /><Tooltip {...tip} formatter={(v) => money(v, false)} /><RBar dataKey="revenue" fill={CHART.blue} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div></Card>
+            <Card title="Monthly revenue (filtered)"><div style={{ height: 240 }}><ResponsiveContainer><BarChart data={res.charts?.revenue}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="month" tick={CHART.axis} minTickGap={20} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={72} /><Tooltip {...tip} formatter={(v) => money(v, false)} /><RBar dataKey="revenue" fill={CHART.primary} radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div></Card>
             <Card title="By category (filtered)"><div style={{ height: 240 }}><ResponsiveContainer><PieChart><Pie data={res.charts?.category} dataKey="sales" nameKey="category" outerRadius={90}>{(res.charts?.category || []).map((_, i) => <Cell key={i} fill={CHART.series[i % CHART.series.length]} />)}</Pie><Tooltip {...tip} formatter={(v) => money(v, false)} /><Legend wrapperStyle={{ fontSize: 12 }} /></PieChart></ResponsiveContainer></div></Card>
           </Grid>
         </>
