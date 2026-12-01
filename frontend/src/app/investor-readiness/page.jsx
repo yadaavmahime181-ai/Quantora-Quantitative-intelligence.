@@ -7,9 +7,9 @@ import {
 } from "lucide-react";
 
 const CATEGORIES = [
-  { key: "market",     label: "Market",       score: 82, weight: 15, color: "#2563EB",
+  { key: "market",     label: "Market",       score: 82, weight: 15, color: "#8B1A1A",
     notes: "Growing market, clear demand validated", items: ["TAM clearly defined", "Market growing 29% YoY", "Customer pain validated"] },
-  { key: "traction",   label: "Traction",     score: 74, weight: 15, color: "#7C3AED",
+  { key: "traction",   label: "Traction",     score: 74, weight: 15, color: "#475569",
     notes: "Good growth but MoM acceleration needed", items: ["8,420 active customers", "+6.8% MoM growth", "Returning rate: 95.8%"] },
   { key: "revenue",    label: "Revenue",      score: 71, weight: 15, color: "#059669",
     notes: "₹12.4L/mo but needs better predictability", items: ["₹12.4L monthly revenue", "14.2% growth rate", "3 revenue streams"] },
@@ -17,11 +17,11 @@ const CATEGORIES = [
     notes: "Solid but needs to show exponential potential", items: ["Consistent upward trend", "Geographic expansion possible", "Product line expanding"] },
   { key: "unit_econ",  label: "Unit Economics",score: 65, weight: 15, color: "#D97706",
     notes: "Margins need improvement for scale", items: ["CAC: ₹1,120 (needs <₹900)", "LTV:CAC ratio: 5.0x", "Gross margin: 25.8% (target 40%)"] },
-  { key: "team",       label: "Team",         score: 78, weight: 10, color: "#2563EB",
+  { key: "team",       label: "Team",         score: 78, weight: 10, color: "#8B1A1A",
     notes: "Founder-led, needs team expansion plan", items: ["Experienced founder", "Clear domain expertise", "Advisors in place"] },
   { key: "product",    label: "Product",      score: 80, weight: 10, color: "#059669",
     notes: "Strong NPS, room to expand features", items: ["4.2/5 avg product rating", "Unique customization USP", "Repeat purchase rate: 18%"] },
-  { key: "competitive",label: "Competitive",  score: 72, weight: 5, color: "#7C3AED",
+  { key: "competitive",label: "Competitive",  score: 72, weight: 5, color: "#475569",
     notes: "Clear differentiation vs incumbents", items: ["Price-value differentiation", "Customer service moat", "Customization advantage"] },
   { key: "financials", label: "Financials",   score: 70, weight: 5, color: "#D97706",
     notes: "Needs 18-month runway and forecasts", items: ["Revenue forecast needed", "Unit economics improving", "Burn rate sustainable"] },
@@ -135,9 +135,9 @@ export default function InvestorReadinessPage() {
           </div>
 
           {/* AI Note */}
-          <div style={{ padding: 18, background: "#EFF6FF", borderRadius: 12, border: "1px solid #BFDBFE", maxWidth: 280 }}>
-            <div style={{ fontWeight: 700, color: "#1D4ED8", fontSize: "0.875rem", marginBottom: 8 }}>AI Assessment</div>
-            <p style={{ fontSize: "0.8125rem", color: "#1D4ED8", lineHeight: 1.65 }}>
+          <div style={{ padding: 18, background: "#FDF2F2", borderRadius: 12, border: "1px solid #F5D0CC", maxWidth: 280 }}>
+            <div style={{ fontWeight: 700, color: "#8B1A1A", fontSize: "0.875rem", marginBottom: 8 }}>AI Assessment</div>
+            <p style={{ fontSize: "0.8125rem", color: "#8B1A1A", lineHeight: 1.65 }}>
               NovaMart shows strong market fit and product validation. To improve investor readiness, focus on improving unit economics (CAC, margin) and adding recurring revenue. With 4 key improvements, you could reach 85+ score.
             </p>
           </div>

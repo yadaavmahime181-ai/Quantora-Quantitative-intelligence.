@@ -5,9 +5,9 @@ import { Lightbulb, ArrowRight, Plus, TrendingUp, Info, Sparkles } from "lucide-
 import { useMemo } from "react";
 
 const SEV = {
-  high: { dot: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  high: { dot: "#8B1A1A", bg: "#FDF2F2", border: "#F5D0CC" },
   medium: { dot: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
-  low: { dot: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+  low: { dot: "#475569", bg: "#F8FAFC", border: "#E2E8F0" },
 };
 
 function Card({ item, kind }) {
@@ -97,7 +97,7 @@ export default function OpportunitiesPage() {
         <Info size={15} style={{ color: "var(--q-text-4)", flexShrink: 0, marginTop: 2 }} />
         <p style={{ fontSize: "0.78rem", color: "var(--q-text-4)", lineHeight: 1.6 }}>
           Signals are rule-based and cite the metric behind each one — no generic advice. Simulate the impact of acting on these in the{" "}
-          <button onClick={() => router.push("/simulator")} style={{ background: "none", border: "none", color: "#2563EB", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>Decision Simulator</button>.
+          <button onClick={() => router.push("/simulator")} style={{ background: "none", border: "none", color: "#8B1A1A", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>Decision Simulator</button>.
         </p>
       </div>
     </div>

@@ -246,7 +246,7 @@ function Sales({ e, money }) {
               <YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={78} />
               <Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[3, 3, 0, 0]}>
+              <RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[3, 3, 0, 0]}>
                 {monthly.map((m) => <Cell key={m.period} fillOpacity={m.partial ? 0.35 : 1} />)}
               </RBar>
               {monthly.some((m) => m.profit != null) && <Line dataKey="profit" name="Profit" stroke={CHART.green} strokeWidth={2} dot={false} />}
@@ -293,7 +293,7 @@ function Sales({ e, money }) {
 }
 
 // ── Products ──────────────────────────────────────────────────────────────────
-const SEG_COLORS = { Star: CHART.green, "Volume driver": CHART.blue, "Hidden gem": CHART.violet, Underperformer: CHART.amber, "Loss-maker": "#DC2626", Core: CHART.blue, "Long tail": CHART.grey };
+const SEG_COLORS = { Star: CHART.green, "Volume driver": CHART.primary, "Hidden gem": CHART.secondary, Underperformer: CHART.amber, "Loss-maker": "#DC2626", Core: CHART.primary, "Long tail": CHART.grey };
 
 function Products({ e, money }) {
   const p = e.products || {};
@@ -399,7 +399,7 @@ function Marketing({ e, money }) {
                     <XAxis type="number" tick={CHART.axis} tickFormatter={(v) => money(v)} />
                     <YAxis type="category" dataKey="channel" tick={CHART.axis} width={110} />
                     <Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} />
-                    <RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[0, 3, 3, 0]} />
+                    <RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[0, 3, 3, 0]} />
                     {mk.has_spend && <RBar dataKey="spend" name="Spend" fill={CHART.amber} radius={[0, 3, 3, 0]} />}
                   </BarChart>
                 </ResponsiveContainer>
@@ -418,7 +418,7 @@ function Marketing({ e, money }) {
             <>
               <div style={{ height: 220 }}>
                 <ResponsiveContainer>
-                  <BarChart data={mk.seasonality}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="month" tick={CHART.axis} /><YAxis tick={CHART.axis} domain={[0, "auto"]} /><ReferenceLine y={100} stroke={CHART.grey} strokeDasharray="4 4" /><Tooltip {...tip} /><RBar dataKey="index" name="Seasonal index" fill={CHART.violet} radius={[3, 3, 0, 0]} /></BarChart>
+                  <BarChart data={mk.seasonality}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="month" tick={CHART.axis} /><YAxis tick={CHART.axis} domain={[0, "auto"]} /><ReferenceLine y={100} stroke={CHART.grey} strokeDasharray="4 4" /><Tooltip {...tip} /><RBar dataKey="index" name="Seasonal index" fill={CHART.secondary} radius={[3, 3, 0, 0]} /></BarChart>
                 </ResponsiveContainer>
               </div>
               <div style={{ fontSize: "0.85rem" }}>Peak months: <b>{mk.peak_months?.join(", ")}</b> · Quietest: <b>{mk.low_months?.join(", ")}</b> — plan stock and campaigns 4–6 weeks before peaks.</div>
@@ -469,7 +469,7 @@ function Expenses({ e, money }) {
           <div style={{ height: 250 }}>
             <ResponsiveContainer>
               <ComposedChart data={x.monthly}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="label" tick={CHART.axis} minTickGap={20} /><YAxis yAxisId="l" tick={CHART.axis} tickFormatter={(v) => money(v)} width={72} /><YAxis yAxisId="r" orientation="right" tick={CHART.axis} unit="%" /><Tooltip {...tip} formatter={(v, n) => [n === "Cost ratio" ? fmtPct(v) : money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} />
-                <Area yAxisId="l" dataKey="cost" name="Cost" fill={CHART.red} fillOpacity={0.12} stroke={CHART.red} /><Line yAxisId="r" dataKey="cost_ratio_pct" name="Cost ratio" stroke={CHART.amber} dot={false} strokeWidth={2} />
+                <Area yAxisId="l" dataKey="cost" name="Cost" fill={CHART.ink} fillOpacity={0.12} stroke={CHART.ink} /><Line yAxisId="r" dataKey="cost_ratio_pct" name="Cost ratio" stroke={CHART.amber} dot={false} strokeWidth={2} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -610,7 +610,7 @@ function Compare({ e, money }) {
           <div style={{ height: 280 }}>
             <ResponsiveContainer>
               <BarChart data={c.dimensions[dim]}><CartesianGrid stroke={CHART.grid} vertical={false} /><XAxis dataKey="name" tick={CHART.axis} interval={0} angle={-20} textAnchor="end" height={60} /><YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={78} /><Tooltip {...tip} formatter={(v, n) => [money(v, false), n]} /><Legend wrapperStyle={{ fontSize: 12 }} />
-                <RBar dataKey="revenue" name="Revenue" fill={CHART.blue} radius={[3, 3, 0, 0]} />{c.dimensions[dim]?.[0]?.profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[3, 3, 0, 0]} />}
+                <RBar dataKey="revenue" name="Revenue" fill={CHART.primary} radius={[3, 3, 0, 0]} />{c.dimensions[dim]?.[0]?.profit != null && <RBar dataKey="profit" name="Profit" fill={CHART.green} radius={[3, 3, 0, 0]} />}
               </BarChart>
             </ResponsiveContainer>
           </div>

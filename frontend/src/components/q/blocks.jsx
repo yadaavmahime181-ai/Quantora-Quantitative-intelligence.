@@ -36,9 +36,9 @@ export function ForecastChart({ fc, money, label }) {
           <YAxis tick={CHART.axis} tickFormatter={(v) => money(v)} width={78} />
           <Tooltip {...tip} formatter={(v, n) => [Array.isArray(v) ? `${money(v[0], false)} – ${money(v[1], false)}` : money(v, false), n]} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Area dataKey="band" name="Likely range (80%)" fill={CHART.blue} fillOpacity={0.12} stroke="none" />
-          <Line dataKey="actual" name={`Actual ${label}`} stroke={CHART.red} strokeWidth={2} dot={false} />
-          <Line dataKey="forecast" name="Forecast" stroke={CHART.blue} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 2 }} />
+          <Area dataKey="band" name="Likely range (80%)" fill={CHART.primary} fillOpacity={0.12} stroke="none" />
+          <Line dataKey="actual" name={`Actual ${label}`} stroke={CHART.ink} strokeWidth={2} dot={false} />
+          <Line dataKey="forecast" name="Forecast" stroke={CHART.primary} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 2 }} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

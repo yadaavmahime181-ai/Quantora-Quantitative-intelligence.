@@ -76,9 +76,9 @@ export default function GoalsPage() {
       </div>
 
       {isDemo && (
-        <div style={{ padding: 16, background: "#EFF6FF", borderRadius: 12, border: "1px solid #BFDBFE", marginBottom: 24, display: "flex", gap: 12 }}>
+        <div style={{ padding: 16, background: "#FDF2F2", borderRadius: 12, border: "1px solid #F5D0CC", marginBottom: 24, display: "flex", gap: 12 }}>
           <span style={{ fontSize: "1.25rem" }}>🤖</span>
-          <p style={{ fontSize: "0.875rem", color: "#1D4ED8", lineHeight: 1.65 }}>
+          <p style={{ fontSize: "0.875rem", color: "#8B1A1A", lineHeight: 1.65 }}>
             <strong>AI is using your goals to rank actions.</strong> Your &quot;Reach ₹20L revenue&quot; goal drives 3 of your top 5 recommendations. Churn reduction goal needs attention — at current rate you may miss the Dec 31 target.
           </p>
         </div>

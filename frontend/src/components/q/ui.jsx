@@ -199,7 +199,7 @@ export function DataTable({ columns, rows, empty = "No data", maxHeight }) {
         <thead><tr>{columns.map((c) => <th key={c.key} style={{ textAlign: c.align || "left", whiteSpace: "nowrap" }}>{c.label}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id ?? r.name ?? r.product ?? i}>
+            <tr key={`${r.id ?? r.name ?? r.product ?? ""}-${i}`}>
               {columns.map((c) => <td key={c.key} style={{ textAlign: c.align || "left", whiteSpace: c.wrap ? "normal" : "nowrap" }}>{c.render ? c.render(r) : r[c.key] ?? "—"}</td>)}
             </tr>
           ))}
@@ -210,8 +210,10 @@ export function DataTable({ columns, rows, empty = "No data", maxHeight }) {
 }
 
 export const CHART = {
-  blue: "#2563EB", red: "#8B1A1A", green: "#059669", amber: "#D97706", violet: "#7C3AED", cyan: "#0891B2", grey: "#9CA3AF",
-  series: ["#2563EB", "#8B1A1A", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DB2777", "#65A30D"],
+  // One theme: maroon is the primary series, dark slate the contrasting one;
+  // green/amber stay reserved for profit/good and warning.
+  primary: "#8B1A1A", secondary: "#C0392B", ink: "#475569", green: "#059669", amber: "#D97706", grey: "#9CA3AF",
+  series: ["#8B1A1A", "#D97706", "#475569", "#059669", "#E07A5F", "#5C1010", "#94A3B8", "#F0B27A"],
   axis: { fontSize: 11, fill: "#6B7280" },
   grid: "#F3F4F6",
 };
@@ -322,7 +324,7 @@ export function NoAnalysis({ title, desc }) {
 export const MODULES = [
   { key: "new", title: "New Business Analysis", desc: "Test an idea before you invest: market, location, competitors, pricing, break-even, ROI and a feasibility score.", path: "/idea-flow", icon: Lightbulb, color: "#8B1A1A", bg: "#FDF2F2" },
   { key: "growth", title: "Existing Business Growth", desc: "Health score, risks, products, inventory, costs, forecasts and a prioritised action plan from your data.", path: "/growth", icon: TrendingUp, color: "#059669", bg: "#ECFDF5" },
-  { key: "analytics", title: "Data Analytics & Visualization", desc: "Upload any sales file: data quality checks, automatic KPIs, interactive charts, margins and forecasts.", path: "/analytics/ml", icon: BarChart3, color: "#2563EB", bg: "#EFF6FF" },
+  { key: "analytics", title: "Data Analytics & Visualization", desc: "Upload any sales file: data quality checks, automatic KPIs, interactive charts, margins and forecasts.", path: "/analytics/ml", icon: BarChart3, color: "#8B1A1A", bg: "#FDF2F2" },
 ];
 
 export function ModuleLauncher() {

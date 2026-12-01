@@ -6,7 +6,7 @@
  *   GET  /api/businesses/:id/customers    Customer analytics (real records)
  *   GET  /api/businesses/:id/products     Product/menu analytics
  *   POST /api/businesses/:id/simulate     Decision simulator (what-if)
- *   GET  /api/businesses/:id/competitors  Nearby restaurants/cafes (OSM)
+ *   GET  /api/businesses/:id/competitors  Nearby businesses of the same type (OSM)
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -14,6 +14,7 @@ import Business from "../models/business.model.js";
 import BusinessRecord from "../models/businessRecord.model.js";
 import { Op } from "sequelize";
 import { getRecordStats } from "../services/businessData.service.js";
+import { competitorTagsFor, categoryOf } from "../services/competitorTypes.js";
 
 const ok = (res, data, status = 200) =>
   res.status(status).json({ success: true, ...data });
@@ -350,12 +351,23 @@ export const getCompetitors = asyncHandler(async (req, res) => {
   const business = await findOwnedBusiness(req.params.id, req.user.id);
   if (!business) return fail(res, "Business not found.", 404);
 
-  const cached = competitorCache.get(business.id);
+  const { city, state, country, businessName } = business;
+  const kind = competitorTagsFor(business.businessType);
+  if (!kind) {
+    return ok(res, {
+      hasLocation: Boolean(city),
+      message: `Nearby-competitor search doesn't cover "${business.businessType}" yet — OpenStreetMap has no matching category.`,
+      competitors: [],
+      source: "OpenStreetMap",
+    });
+  }
+
+  const cacheKey = `${business.id}:${kind.key}:${city || ""}`;
+  const cached = competitorCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return ok(res, { ...cached.payload, cached: true });
   }
 
-  const { city, state, country, businessName } = business;
   if (!city) {
     return ok(res, {
       hasLocation: false,
@@ -388,18 +400,19 @@ export const getCompetitors = asyncHandler(async (req, res) => {
     // Node-only query first — it is dramatically faster on busy Overpass
     // instances. Only if it yields nothing do we pay for the way-inclusive
     // query (building outlines), which is what usually times out.
+    const sel = (el) => kind.tags.map(([k, v]) => `${el}["${k}"="${v}"](around:10000,${lat},${lon});`).join("\n        ");
     const nodeQuery = `
       [out:json][timeout:40];
-      node["amenity"~"^(restaurant|cafe)$"](around:10000,${lat},${lon});
+      (
+        ${sel("node")}
+      );
       out center tags;
     `;
     const fullQuery = `
       [out:json][timeout:50];
       (
-        node["amenity"="restaurant"](around:10000,${lat},${lon});
-        node["amenity"="cafe"](around:10000,${lat},${lon});
-        way["amenity"="restaurant"](around:10000,${lat},${lon});
-        way["amenity"="cafe"](around:10000,${lat},${lon});
+        ${sel("node")}
+        ${sel("way")}
       );
       out center tags;
     `;
@@ -452,7 +465,7 @@ export const getCompetitors = asyncHandler(async (req, res) => {
         const dist = elat != null ? haversineKm(lat, lon, elat, elon) : null;
         return {
           name,
-          category: t.amenity === "cafe" ? "Cafe" : "Restaurant",
+          category: categoryOf(t),
           cuisine: t.cuisine || null,
           address: [t["addr:housenumber"], t["addr:street"], t["addr:city"] || t["addr:suburb"]].filter(Boolean).join(" ") || null,
           distanceKm: dist != null ? Math.round(dist * 10) / 10 : null,
@@ -468,12 +481,13 @@ export const getCompetitors = asyncHandler(async (req, res) => {
       hasLocation: true,
       location: { query, lat, lon, displayName: display_name },
       count: competitors.length,
+      searchedFor: kind.label,
       competitors,
       source: "OpenStreetMap (Nominatim + Overpass API)",
       fetchedAt,
       note: "Public map data only — ratings, revenue and market share are not available from this source and are not estimated.",
     };
-    competitorCache.set(business.id, { expiresAt: Date.now() + COMPETITOR_CACHE_TTL_MS, payload });
+    competitorCache.set(cacheKey, { expiresAt: Date.now() + COMPETITOR_CACHE_TTL_MS, payload });
     return ok(res, payload);
   } catch (err) {
     return ok(res, {

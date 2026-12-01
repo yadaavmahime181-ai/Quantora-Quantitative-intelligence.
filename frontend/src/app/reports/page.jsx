@@ -23,7 +23,7 @@ const REPORT_TYPES = [
 
 const STATUS_META = {
   Ready:      { icon: CheckCircle, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", label: "Ready" },
-  Generating: { icon: Loader,      color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE", label: "Generating" },
+  Generating: { icon: Loader,      color: "#475569", bg: "#F8FAFC", border: "#E2E8F0", label: "Generating" },
   Draft:      { icon: AlertCircle, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", label: "Draft" },
   Failed:     { icon: AlertCircle, color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", label: "Failed" },
 };

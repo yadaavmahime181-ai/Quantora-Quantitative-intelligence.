@@ -225,7 +225,7 @@ useEffect(() => {
                   formatter={(v) => v.toFixed(1)}
                   contentStyle={{ background: "#1a1d27", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#fff" }}
                 />
-                <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill="#C0392B" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </Card>
@@ -235,7 +235,7 @@ useEffect(() => {
               <RadarChart data={radarData}>
                 <PolarGrid stroke="rgba(255,255,255,0.1)" />
                 <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: "#9ca3af" }} />
-                <Radar name="Score" dataKey="A" stroke="#6366f1" fill="#6366f1" fillOpacity={0.3} />
+                <Radar name="Score" dataKey="A" stroke="#8B1A1A" fill="#8B1A1A" fillOpacity={0.3} />
                 <Tooltip
                   formatter={(v) => v.toFixed(1)}
                   contentStyle={{ background: "#1a1d27", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#fff" }}

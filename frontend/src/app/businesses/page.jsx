@@ -6,18 +6,18 @@ import API from "@/config/api";
 import {
   Building2, Plus, Activity, BarChart3,
   Eye, ChevronRight, Pencil, UploadCloud, History, Loader2, X, MoreHorizontal,
-  Sparkles, MapPin, CalendarDays, UtensilsCrossed, Coffee,
+  Sparkles, MapPin, CalendarDays, UtensilsCrossed, Coffee, Store, Shapes, Clock,
 } from "lucide-react";
 
-const TYPE_META = {
-  restaurant: { label: "Restaurant", icon: UtensilsCrossed, color: "#DC2626" },
-  cafe: { label: "Cafe", icon: Coffee, color: "#92400E" },
-};
+const ACCENT = "#8B1A1A"; // --q-accent; hex so it can take an alpha suffix
 
+/** Label + icon for any business type, including ones the user typed in. */
 function typeMeta(biz) {
-  const t = (biz.businessType || biz.industry || "").toString().toLowerCase();
-  if (t.includes("cafe") || t.includes("coffee")) return TYPE_META.cafe;
-  return TYPE_META.restaurant;
+  const raw = (biz.businessType || biz.industry || "").toString().trim();
+  const t = raw.toLowerCase();
+  const icon = t.includes("cafe") || t.includes("coffee") ? Coffee
+    : t.includes("restaurant") || t.includes("food") ? UtensilsCrossed : Store;
+  return { label: raw || "Business", icon, color: ACCENT };
 }
 
 function fmtDate(d) {
@@ -43,7 +43,7 @@ function BusinessCard({ biz, onSelect, router, onEdit }) {
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{
             width: 48, height: 48, borderRadius: 12,
-            background: `linear-gradient(135deg, ${meta.color}, ${meta.color}99)`,
+            background: "linear-gradient(135deg, var(--q-accent), var(--q-accent-light))",
             display: "flex", alignItems: "center", justifyContent: "center",
             color: "#fff", flexShrink: 0,
           }}>
@@ -107,7 +107,7 @@ function BusinessCard({ biz, onSelect, router, onEdit }) {
         </div>
         {biz.uploadedFile && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.8125rem", color: "var(--q-text-3)" }}>
-            <Activity size={13} style={{ color: "#059669", flexShrink: 0 }} />
+            <Activity size={13} style={{ color: "var(--q-success)", flexShrink: 0 }} />
             <span>Dataset uploaded · ML analysis available</span>
           </div>
         )}
@@ -180,7 +180,7 @@ export default function BusinessesPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
         <div>
           <h1 className="q-page-title">My Businesses</h1>
-          <p className="q-page-subtitle">Manage your restaurant &amp; cafe businesses</p>
+          <p className="q-page-subtitle">Manage all your businesses in one place</p>
         </div>
         <button
           className="q-btn q-btn-primary q-btn-sm"
@@ -208,7 +208,7 @@ export default function BusinessesPage() {
             <div style={{ fontSize: "2.5rem", marginBottom: 14, opacity: 0.3 }}>🍽️</div>
             <h3 style={{ fontWeight: 700, fontSize: "1.125rem", marginBottom: 8 }}>No businesses yet</h3>
             <p style={{ color: "var(--q-text-3)", fontSize: "0.875rem", maxWidth: 380, margin: "0 auto 20px", lineHeight: 1.6 }}>
-              Add your restaurant or cafe, then upload your sales data (CSV/Excel) to unlock ML-powered analytics.
+              Add your business — restaurant, cafe, superstore or anything else — then upload your sales data (CSV/Excel) to unlock ML-powered analytics.
             </p>
             <button className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6 }} onClick={() => router.push("/businesses/new")}>
               <Plus size={15} /> Add Your First Business
@@ -229,7 +229,7 @@ export default function BusinessesPage() {
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
                 gap: 14, minHeight: 220, transition: "all 0.2s",
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "#2563EB"; e.currentTarget.style.background = "#EFF6FF"; }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--q-accent)"; e.currentTarget.style.background = "var(--q-accent-subtle)"; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--q-border)"; e.currentTarget.style.background = "transparent"; }}
             >
               <div style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--q-surface-2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -237,7 +237,7 @@ export default function BusinessesPage() {
               </div>
               <div style={{ textAlign: "center" }}>
                 <div style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--q-text-2)", marginBottom: 6 }}>Add New Business</div>
-                <div style={{ fontSize: "0.8125rem", color: "var(--q-text-4)" }}>Restaurant or cafe — get ML-powered insights</div>
+                <div style={{ fontSize: "0.8125rem", color: "var(--q-text-4)" }}>Any business type — get ML-powered insights</div>
               </div>
             </button>
           </div>
@@ -250,10 +250,10 @@ export default function BusinessesPage() {
           <h3 style={{ fontWeight: 700, fontSize: "0.9375rem", marginBottom: 20 }}>Portfolio Overview</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
             {[
-              { label: "Total Businesses", value: String(businesses.length), icon: Building2, color: "#2563EB" },
-              { label: "Restaurants", value: String(businesses.filter(b => !typeMeta(b).label.includes("Cafe")).length), icon: UtensilsCrossed, color: "#DC2626" },
-              { label: "Cafes", value: String(businesses.filter(b => typeMeta(b).label === "Cafe").length), icon: Coffee, color: "#92400E" },
-              { label: "With ML Data", value: String(businesses.filter(b => b.uploadedFile).length), icon: Sparkles, color: "#059669" },
+              { label: "Total Businesses", value: String(businesses.length), icon: Building2, color: ACCENT },
+              { label: "Business Types", value: String(new Set(businesses.map(b => typeMeta(b).label.toLowerCase())).size), icon: Shapes, color: ACCENT },
+              { label: "With ML Data", value: String(businesses.filter(b => b.uploadedFile).length), icon: Sparkles, color: ACCENT },
+              { label: "Awaiting Data", value: String(businesses.filter(b => !b.uploadedFile).length), icon: Clock, color: ACCENT },
             ].map(stat => (
               <div key={stat.label} style={{ textAlign: "center", padding: "16px 12px", background: "var(--q-surface-2)", borderRadius: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: stat.color + "18", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 10px" }}>
@@ -279,7 +279,7 @@ export default function BusinessesPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {[
                 { k: "businessName", label: "Business Name", required: true },
-                { k: "businessType", label: "Type (Restaurant / Cafe)" },
+                { k: "businessType", label: "Type (e.g. Restaurant, Cafe, Superstore)" },
                 { k: "city", label: "City" },
                 { k: "state", label: "State" },
                 { k: "country", label: "Country" },
@@ -297,7 +297,7 @@ export default function BusinessesPage() {
                   />
                 </div>
               ))}
-              {editError && <div style={{ padding: "10px 12px", background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: 8, color: "#991B1B", fontSize: "0.82rem" }}>{editError}</div>}
+              {editError && <div className="q-alert q-alert-danger" style={{ fontSize: "0.82rem", color: "var(--q-danger)" }}>{editError}</div>}
               <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
                 <button className="q-btn q-btn-outline" style={{ flex: 1 }} onClick={() => setEditing(null)} disabled={saving}>Cancel</button>
                 <button className="q-btn q-btn-primary" style={{ flex: 1, gap: 6 }} onClick={saveEdit} disabled={saving}>

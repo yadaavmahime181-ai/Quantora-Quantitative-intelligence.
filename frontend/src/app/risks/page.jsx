@@ -134,7 +134,7 @@ export default function RisksPage() {
         <Info size={15} style={{ color: "var(--q-text-4)", flexShrink: 0, marginTop: 2 }} />
         <p style={{ fontSize: "0.78rem", color: "var(--q-text-4)", lineHeight: 1.6 }}>
           Every risk cites the metric that triggered it. Expense-based risks appear when your data includes cost/expense columns.
-          Deep-dive into <button onClick={() => router.push("/analytics/ml")} style={{ background: "none", border: "none", color: "#2563EB", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>ML Analytics</button> for anomaly dates and reasons.
+          Deep-dive into <button onClick={() => router.push("/analytics/ml")} style={{ background: "none", border: "none", color: "#8B1A1A", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>ML Analytics</button> for anomaly dates and reasons.
         </p>
       </div>
     </div>

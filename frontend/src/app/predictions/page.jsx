@@ -94,10 +94,10 @@ export default function PredictionsPage() {
       {/* Forecast quality strip */}
       <div className="q-kpi-grid" style={{ marginBottom: 24 }}>
         {[
-          { label: "Method", value: "Linear trend", icon: TrendingUp, color: "#2563EB" },
-          { label: "Horizon", value: `${fc.horizon} ${freqLabel}s`, icon: CalendarIcon, color: "#7C3AED" },
+          { label: "Method", value: "Linear trend", icon: TrendingUp, color: "#8B1A1A" },
+          { label: "Horizon", value: `${fc.horizon} ${freqLabel}s`, icon: CalendarIcon, color: "#475569" },
           { label: "Last actual", value: fc.last_actual_period || "—", icon: Award, color: "#D97706" },
-          { label: "Fit quality", value: fc.evaluation ? `${fc.evaluation.mape_pct}% MAPE` : "—", icon: Info, color: "#0891B2" },
+          { label: "Fit quality", value: fc.evaluation ? `${fc.evaluation.mape_pct}% MAPE` : "—", icon: Info, color: "#8B1A1A" },
         ].map((s) => (
           <div key={s.label} className="q-card" style={{ padding: "16px 18px", display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 38, height: 38, borderRadius: 10, background: s.color + "18", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -123,7 +123,7 @@ export default function PredictionsPage() {
       {/* Sales forecast */}
       <div className="q-card" style={{ padding: 24, marginBottom: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-          <DollarSign size={17} color="#2563EB" />
+          <DollarSign size={17} color="#8B1A1A" />
           <h3 style={{ fontWeight: 700, fontSize: "0.95rem" }}>Revenue Forecast</h3>
           <ConfidenceBadge evaln={fc.evaluation} />
         </div>
@@ -137,7 +137,7 @@ export default function PredictionsPage() {
             <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
             <Tooltip formatter={(v, n) => [tip(v), n === "actual" ? "Actual" : "Forecast"]} contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
             <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Line type="monotone" dataKey="actual" name="Actual" stroke="#2563EB" strokeWidth={2} dot={false} connectNulls />
+            <Line type="monotone" dataKey="actual" name="Actual" stroke="#8B1A1A" strokeWidth={2} dot={false} connectNulls />
             <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#059669" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} connectNulls />
           </LineChart>
         </ResponsiveContainer>
@@ -154,7 +154,7 @@ export default function PredictionsPage() {
       {orderData && (
         <div className="q-card" style={{ padding: 24, marginBottom: 24 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <ShoppingBag size={17} color="#7C3AED" />
+            <ShoppingBag size={17} color="#475569" />
             <h3 style={{ fontWeight: 700, fontSize: "0.95rem" }}>Order-Volume Forecast</h3>
             <ConfidenceBadge evaln={fc.order_forecast?.evaluation} />
           </div>
@@ -168,7 +168,7 @@ export default function PredictionsPage() {
               <YAxis tick={{ fontSize: 11, fill: "var(--q-text-4)" }} axisLine={false} tickLine={false} width={45} />
               <Tooltip formatter={(v, n) => [tipNum(v), n === "actual" ? "Actual orders" : "Forecast orders"]} contentStyle={{ borderRadius: 8, border: "1px solid var(--q-border)" }} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Line type="monotone" dataKey="actual" name="Actual" stroke="#7C3AED" strokeWidth={2} dot={false} connectNulls />
+              <Line type="monotone" dataKey="actual" name="Actual" stroke="#475569" strokeWidth={2} dot={false} connectNulls />
               <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#D97706" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} connectNulls />
             </LineChart>
           </ResponsiveContainer>
@@ -203,7 +203,7 @@ export default function PredictionsPage() {
                       <XAxis dataKey="period" hide />
                       <YAxis hide />
                       <Tooltip formatter={(v, n) => [tipNum(v), n === "actual" ? "Actual" : "Forecast"]} contentStyle={{ borderRadius: 8, fontSize: 11 }} />
-                      <Bar dataKey="actual" fill="#2563EB" radius={[2, 2, 0, 0]} />
+                      <Bar dataKey="actual" fill="#8B1A1A" radius={[2, 2, 0, 0]} />
                       <Bar dataKey="forecast" fill="#059669" radius={[2, 2, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>

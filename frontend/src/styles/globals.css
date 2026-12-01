@@ -10,9 +10,11 @@
   --q-accent:        #8B1A1A;
   --q-accent-light:  #C0392B;
   --q-accent-subtle: #FDF2F2;
-  --q-blue:          #2563EB;
-  --q-blue-light:    #3B82F6;
-  --q-blue-subtle:   #EFF6FF;
+  /* One brand colour: the legacy "blue" tokens now point at the maroon accent
+     so tabs, links, focus rings, spinners and chat all share the theme. */
+  --q-blue:          var(--q-accent);
+  --q-blue-light:    var(--q-accent-light);
+  --q-blue-subtle:   var(--q-accent-subtle);
 
   /* ── Surfaces ── */
   --q-bg:            #F9FAFB;
@@ -21,7 +23,7 @@
   --q-surface-3:     #E5E7EB;
   --q-sidebar-bg:    #0F1117;
   --q-sidebar-hover: rgba(255,255,255,0.06);
-  --q-sidebar-active:rgba(37,99,235,0.18);
+  --q-sidebar-active:rgba(192,57,43,0.22);
 
   /* ── Text ── */
   --q-text-1:        #111827;
@@ -45,9 +47,9 @@
   --q-danger:        #DC2626;
   --q-danger-bg:     #FEF2F2;
   --q-danger-border: #FECACA;
-  --q-info:          #2563EB;
-  --q-info-bg:       #EFF6FF;
-  --q-info-border:   #BFDBFE;
+  --q-info:          #475569;
+  --q-info-bg:       #F8FAFC;
+  --q-info-border:   #E2E8F0;
 
   /* ── Shadows ── */
   --q-shadow-xs:     0 1px 2px 0 rgba(0,0,0,0.05);
@@ -109,7 +111,7 @@ p  { line-height: 1.7; }
 }
 
 /* ── Selection ── */
-::selection { background: #BFDBFE; color: var(--q-text-1); }
+::selection { background: #F5D0CC; color: var(--q-text-1); }
 
 /* ── Links ── */
 a { color: var(--q-blue); text-decoration: none; }
@@ -229,7 +231,7 @@ a:hover { text-decoration: underline; }
 }
 .q-input:focus {
   border-color: var(--q-blue);
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  box-shadow: 0 0 0 3px rgba(139,26,26,0.12);
 }
 .q-input::placeholder { color: var(--q-text-4); }
 .q-input-error { border-color: var(--q-danger); }
@@ -371,8 +373,8 @@ a:hover { text-decoration: underline; }
 }
 .q-nav-item.active {
   background: var(--q-sidebar-active);
-  color: #60A5FA;
-  border-color: rgba(37,99,235,0.3);
+  color: #F1948A;
+  border-color: rgba(192,57,43,0.35);
 }
 .q-nav-section-label {
   font-size: 0.6875rem;

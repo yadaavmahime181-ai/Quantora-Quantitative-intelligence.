@@ -6,7 +6,7 @@ import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import API from "@/config/api";
 import { Package, Plus, Search, TrendingUp, Info } from "lucide-react";
 
-const CATEGORY_COLORS = ["#2563EB", "#059669", "#D97706", "#7C3AED", "#DC2626", "#0891B2", "#DB2777", "#65A30D"];
+const CATEGORY_COLORS = ["#8B1A1A", "#D97706", "#475569", "#059669", "#E07A5F", "#5C1010", "#94A3B8", "#F0B27A"];
 
 export default function ProductsPage() {
   const router = useRouter();
@@ -105,7 +105,7 @@ export default function ProductsPage() {
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, fontSize: "0.83rem" }}>
                       <button
                         onClick={() => setCatFilter(catFilter === c.category ? "All" : c.category)}
-                        style={{ background: "none", border: "none", cursor: "pointer", fontWeight: 600, color: catFilter === c.category ? "#2563EB" : "var(--q-text-1)", fontFamily: "inherit", padding: 0 }}
+                        style={{ background: "none", border: "none", cursor: "pointer", fontWeight: 600, color: catFilter === c.category ? "#8B1A1A" : "var(--q-text-1)", fontFamily: "inherit", padding: 0 }}
                       >
                         {c.category}
                       </button>
@@ -169,7 +169,7 @@ export default function ProductsPage() {
                         <td style={{ padding: "10px 16px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <div className="q-progress-track" style={{ width: 60, height: 5 }}>
-                              <div style={{ height: "100%", width: `${Math.min(share, 100)}%`, background: "#2563EB", borderRadius: 3 }} />
+                              <div style={{ height: "100%", width: `${Math.min(share, 100)}%`, background: "#8B1A1A", borderRadius: 3 }} />
                             </div>
                             <span style={{ fontSize: "0.75rem", color: "var(--q-text-4)", minWidth: 38 }}>{share.toFixed(1)}%</span>
                           </div>
@@ -188,7 +188,7 @@ export default function ProductsPage() {
           <p style={{ fontSize: "0.75rem", color: "var(--q-text-4)", marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
             <Info size={12} /> Sorted by total sales. Profit uses cost/profit columns when present in your uploads.
             <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <TrendingUp size={12} /> Demand predictions on the <button onClick={() => router.push("/predictions")} style={{ background: "none", border: "none", color: "#2563EB", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>Predictions</button> page.
+              <TrendingUp size={12} /> Demand predictions on the <button onClick={() => router.push("/predictions")} style={{ background: "none", border: "none", color: "#8B1A1A", cursor: "pointer", fontWeight: 600, fontFamily: "inherit", padding: 0 }}>Predictions</button> page.
             </span>
           </p>
         </>

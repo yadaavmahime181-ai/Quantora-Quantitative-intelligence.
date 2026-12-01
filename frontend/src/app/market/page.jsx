@@ -56,7 +56,7 @@ export default function MarketPage() {
         <div>
           <h1 className="q-page-title">Market Intelligence</h1>
           <p className="q-page-subtitle">
-            {selected.businessName} · nearby competitors from public map data
+            {selected.businessName} · nearby {data?.searchedFor || "competitors"} from public map data
             {data?.fetchedAt ? ` · fetched ${new Date(data.fetchedAt).toLocaleString()}` : ""}
           </p>
         </div>
@@ -67,11 +67,20 @@ export default function MarketPage() {
 
       {!data && loading && (
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "40px 0", color: "var(--q-text-3)" }}>
-          <div className="q-spinner" style={{ width: 24, height: 24, borderWidth: 2 }} /> Looking up nearby restaurants &amp; cafes…
+          <div className="q-spinner" style={{ width: 24, height: 24, borderWidth: 2 }} /> Looking up nearby businesses like yours…
         </div>
       )}
 
-      {data && !data.hasLocation && (
+      {data?.error && (
+        <div className="q-card" style={{ padding: "32px 24px", textAlign: "center", maxWidth: 560, margin: "30px auto" }}>
+          <Store size={36} style={{ opacity: 0.3, marginBottom: 14 }} />
+          <h3 style={{ fontWeight: 700, marginBottom: 8 }}>Couldn&apos;t load nearby businesses</h3>
+          <p style={{ color: "var(--q-text-3)", fontSize: "0.87rem", marginBottom: 18 }}>{data.error}</p>
+          <button onClick={load} className="q-btn q-btn-primary q-btn-sm">Try again</button>
+        </div>
+      )}
+
+      {data && !data.error && !data.hasLocation && (
         <div className="q-card" style={{ padding: "40px 24px", textAlign: "center", maxWidth: 560, margin: "30px auto" }}>
           <MapPin size={36} style={{ opacity: 0.3, marginBottom: 14 }} />
           <h3 style={{ fontWeight: 700, marginBottom: 8 }}>Location needed</h3>
@@ -101,11 +110,11 @@ export default function MarketPage() {
             <div className="q-card" style={{ padding: "16px 18px" }}>
               <div style={{ fontSize: "0.7rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>Competitors Found</div>
               <div style={{ fontWeight: 800, fontSize: "1.4rem" }}>{competitors.length}</div>
-              <div style={{ fontSize: "0.72rem", color: "var(--q-text-4)" }}>within ~3 km</div>
+              <div style={{ fontSize: "0.72rem", color: "var(--q-text-4)" }}>within 10 km</div>
             </div>
             {Object.entries(catCount).map(([cat, n]) => (
               <div key={cat} className="q-card" style={{ padding: "16px 18px" }}>
-                <div style={{ fontSize: "0.7rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>{cat}s</div>
+                <div style={{ fontSize: "0.7rem", color: "var(--q-text-4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>{cat}</div>
                 <div style={{ fontWeight: 800, fontSize: "1.4rem" }}>{n}</div>
               </div>
             ))}

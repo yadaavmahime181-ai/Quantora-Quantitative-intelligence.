@@ -16,7 +16,7 @@ function Slider({ label, value, onChange, min, max, step = 1, suffix = "%", hint
       <input
         type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        style={{ width: "100%", accentColor: "#2563EB" }}
+        style={{ width: "100%", accentColor: "#8B1A1A" }}
       />
       {hint && <div style={{ fontSize: "0.72rem", color: "var(--q-text-4)", marginTop: 4 }}>{hint}</div>}
     </div>

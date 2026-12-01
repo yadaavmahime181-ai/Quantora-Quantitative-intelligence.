@@ -142,7 +142,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                         <span style={{ fontSize: "0.6rem", fontWeight: 700, background: "#8B1A1A", color: "#fff", padding: "1px 5px", borderRadius: 4 }}>AI</span>
                       )}
                       {badge === "ML" && (
-                        <span style={{ fontSize: "0.6rem", fontWeight: 700, background: "#059669", color: "#fff", padding: "1px 5px", borderRadius: 4 }}>ML</span>
+                        <span style={{ fontSize: "0.6rem", fontWeight: 700, background: "#C0392B", color: "#fff", padding: "1px 5px", borderRadius: 4 }}>ML</span>
                       )}
                     </>
                   )}

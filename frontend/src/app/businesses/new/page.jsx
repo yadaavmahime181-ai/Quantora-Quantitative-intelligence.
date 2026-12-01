@@ -5,7 +5,7 @@ import API from "@/config/api";
 import { useBusiness } from "@/context/BusinessContext";
 import {
   ArrowLeft, UtensilsCrossed, Coffee, Loader2, CheckCircle2,
-  Store, MapPin, UploadCloud, FileSpreadsheet, X, AlertCircle,
+  Store, MapPin, UploadCloud, FileSpreadsheet, X, AlertCircle, PenLine,
 } from "lucide-react";
 
 const COUNTRIES = [
@@ -15,9 +15,12 @@ const COUNTRIES = [
 ];
 
 const BUSINESS_TYPES = [
-  { id: "Restaurant", label: "Restaurant", desc: "Restaurant, food service, cloud kitchen", icon: UtensilsCrossed, color: "#DC2626" },
-  { id: "Cafe", label: "Cafe", desc: "Coffee shop, bakery, dessert bar", icon: Coffee, color: "#92400E" },
+  { id: "Restaurant", label: "Restaurant", desc: "Restaurant, food service, cloud kitchen", icon: UtensilsCrossed },
+  { id: "Cafe", label: "Cafe", desc: "Coffee shop, bakery, dessert bar", icon: Coffee },
+  { id: "Other", label: "Other", desc: "Superstore, salon, pharmacy… type your own", icon: PenLine },
 ];
+const FOOD_TYPES = new Set(["Restaurant", "Cafe"]);
+const TYPE_SUGGESTIONS = ["Superstore", "Grocery / Kirana store", "Clothing store", "Electronics store", "Pharmacy", "Salon", "Bakery", "Gym"];
 
 const inputStyle = {
   width: "100%", padding: "11px 14px", borderRadius: 10,
@@ -36,7 +39,7 @@ export default function NewBusinessPage() {
   const { addBusiness, selectBusiness, refreshMLAnalytics } = useBusiness();
 
   const [step, setStep] = useState(1); // 1 = details, 2 = upload
-  const [form, setForm] = useState({ businessName: "", businessType: "", city: "", state: "", country: "" });
+  const [form, setForm] = useState({ businessName: "", businessType: "", customType: "", city: "", state: "", country: "" });
   const [created, setCreated] = useState(null);
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -50,14 +53,16 @@ export default function NewBusinessPage() {
     e.preventDefault();
     setError("");
     if (!form.businessName.trim()) { setError("Business name is required."); return; }
-    if (!form.businessType) { setError("Please select Restaurant or Cafe."); return; }
+    if (!form.businessType) { setError("Please choose a business type."); return; }
+    const businessType = form.businessType === "Other" ? form.customType.trim() : form.businessType;
+    if (!businessType) { setError("Please type your business type (e.g. Superstore)."); return; }
 
     setLoading(true);
     try {
       const payload = {
         businessName: form.businessName.trim(),
-        businessType: form.businessType,
-        industry: "Food & Beverage",
+        businessType,
+        industry: FOOD_TYPES.has(businessType) ? "Food & Beverage" : businessType,
         businessModel: "B2C",
         operatingModel: "offline_only",
         city: form.city || null,
@@ -126,9 +131,9 @@ export default function NewBusinessPage() {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
                 style={{
-                  display: "block", border: "2px dashed var(--q-border)", borderRadius: 14,
+                  display: "block", border: `2px dashed ${file ? "var(--q-accent)" : "var(--q-border-strong)"}`, borderRadius: 14,
                   padding: "36px 20px", textAlign: "center", cursor: "pointer",
-                  background: file ? "var(--q-surface-2)" : "transparent", transition: "all .15s",
+                  background: file ? "var(--q-accent-subtle)" : "var(--q-surface-2)", transition: "all .15s",
                 }}
               >
                 <input
@@ -137,7 +142,7 @@ export default function NewBusinessPage() {
                 />
                 {file ? (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-                    <FileSpreadsheet size={22} color="#2563EB" />
+                    <FileSpreadsheet size={22} color="var(--q-accent)" />
                     <div style={{ textAlign: "left" }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{file.name}</div>
                       <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{(file.size / 1024).toFixed(1)} KB</div>
@@ -158,7 +163,7 @@ export default function NewBusinessPage() {
               </label>
 
               {error && (
-                <div style={{ marginTop: 16, padding: "10px 14px", background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: 10, color: "#991B1B", fontSize: "0.875rem", display: "flex", gap: 8, alignItems: "flex-start" }}>
+                <div className="q-alert q-alert-danger" style={{ marginTop: 16, fontSize: "0.875rem", color: "var(--q-danger)" }}>
                   <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {error}
                 </div>
               )}
@@ -183,7 +188,7 @@ export default function NewBusinessPage() {
             </>
           ) : (
             <div style={{ textAlign: "center", padding: "20px 0" }}>
-              <CheckCircle2 size={44} color="#059669" style={{ marginBottom: 14 }} />
+              <CheckCircle2 size={44} color="var(--q-success)" style={{ marginBottom: 14 }} />
               <h2 style={{ fontWeight: 800, fontSize: "1.15rem", marginBottom: 8 }}>Analysis complete</h2>
               <p style={{ color: "var(--q-text-3)", fontSize: "0.88rem", marginBottom: 20 }}>
                 {uploadResult.total_records ?? "—"} records processed
@@ -229,30 +234,44 @@ export default function NewBusinessPage() {
       <form onSubmit={createBusiness} className="q-card" style={{ padding: 28 }}>
         <div style={{ marginBottom: 24 }}>
           <label style={labelStyle}>Business Type *</label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
             {BUSINESS_TYPES.map((t) => {
               const Icon = t.icon;
               const active = form.businessType === t.id;
               return (
                 <button
-                  type="button" key={t.id}
+                  type="button" key={t.id} aria-pressed={active}
                   onClick={() => setForm((p) => ({ ...p, businessType: t.id }))}
                   style={{
                     padding: "18px 16px", borderRadius: 12, cursor: "pointer",
-                    border: `2px solid ${active ? t.color : "var(--q-border)"}`,
-                    background: active ? t.color + "10" : "var(--q-surface-2)",
+                    border: `2px solid ${active ? "var(--q-accent)" : "var(--q-border)"}`,
+                    background: active ? "var(--q-accent-subtle)" : "var(--q-surface-2)",
                     fontFamily: "inherit", textAlign: "left", transition: "all 0.15s",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                    <Icon size={20} style={{ color: active ? t.color : "var(--q-text-4)" }} />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem", color: active ? t.color : "var(--q-text-1)" }}>{t.label}</span>
+                    <Icon size={20} style={{ color: active ? "var(--q-accent)" : "var(--q-text-4)" }} />
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem", color: active ? "var(--q-accent)" : "var(--q-text-1)" }}>{t.label}</span>
                   </div>
                   <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", lineHeight: 1.5 }}>{t.desc}</div>
                 </button>
               );
             })}
           </div>
+          {form.businessType === "Other" && (
+            <div style={{ marginTop: 14 }}>
+              <label style={labelStyle} htmlFor="customType">Your business type *</label>
+              <input id="customType" style={inputStyle} placeholder="e.g. Superstore" value={form.customType}
+                onChange={set("customType")} maxLength={60} autoFocus />
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                {TYPE_SUGGESTIONS.map((s) => (
+                  <button type="button" key={s} className="q-btn q-btn-outline q-btn-sm"
+                    style={{ fontSize: "0.76rem", padding: "4px 10px", ...(form.customType === s ? { borderColor: "var(--q-accent)", color: "var(--q-accent)" } : {}) }}
+                    onClick={() => setForm((p) => ({ ...p, customType: s }))}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div style={{ marginBottom: 20 }}>
@@ -263,7 +282,7 @@ export default function NewBusinessPage() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginBottom: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14, marginBottom: 24 }}>
           <div>
             <label style={labelStyle}>Country</label>
             <select style={inputStyle} value={form.country} onChange={set("country")}>
@@ -282,7 +301,7 @@ export default function NewBusinessPage() {
         </div>
 
         {error && (
-          <div style={{ padding: "10px 14px", background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: 10, color: "#991B1B", fontSize: "0.875rem", marginBottom: 16, display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <div className="q-alert q-alert-danger" style={{ marginBottom: 16, fontSize: "0.875rem", color: "var(--q-danger)" }}>
             <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {error}
           </div>
         )}

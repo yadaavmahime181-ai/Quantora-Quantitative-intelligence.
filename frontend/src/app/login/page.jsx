@@ -60,7 +60,7 @@ export default function Login() {
       }}>
         {/* background glow blobs */}
         <div style={{ position: "absolute", top: "-10%", right: "-10%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(139,26,26,0.18) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", bottom: "5%",  left:  "-8%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(37,99,235,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", bottom: "5%",  left:  "-8%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(139,26,26,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
         {/* dot grid */}
         <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,0.04) 1px,transparent 1px)", backgroundSize: "30px 30px", pointerEvents: "none" }} />
 
@@ -81,7 +81,7 @@ export default function Login() {
 
           <h1 style={{ color: "#fff", fontSize: "2.75rem", fontWeight: 800, lineHeight: 1.12, letterSpacing: "-0.035em", marginBottom: 22 }}>
             Turn your business<br />
-            <span style={{ background: "linear-gradient(90deg,#60a5fa,#a78bfa)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>data into decisions.</span>
+            <span style={{ background: "linear-gradient(90deg,#F1948A,#94A3B8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>data into decisions.</span>
           </h1>
 
           <p style={{ color: "rgba(255,255,255,0.52)", fontSize: "1.0625rem", lineHeight: 1.75, maxWidth: 400, marginBottom: 48 }}>
@@ -163,7 +163,7 @@ export default function Login() {
                   outline: "none", fontFamily: "inherit", boxSizing: "border-box",
                   transition: "border-color 0.15s",
                 }}
-                onFocus={e => e.target.style.borderColor = "#2563eb"}
+                onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                 onBlur={e => e.target.style.borderColor = "#e2e8f0"}
               />
             </div>
@@ -173,7 +173,7 @@ export default function Login() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <label style={{ fontSize: "0.875rem", fontWeight: 600, color: "#374151" }}>Password</label>
                 <button type="button" onClick={() => router.push("/forgot-password")}
-                  style={{ fontSize: "0.8125rem", color: "#2563eb", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                  style={{ fontSize: "0.8125rem", color: "#8B1A1A", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
                   Forgot password?
                 </button>
               </div>
@@ -192,7 +192,7 @@ export default function Login() {
                     outline: "none", fontFamily: "inherit", boxSizing: "border-box",
                     transition: "border-color 0.15s",
                   }}
-                  onFocus={e => e.target.style.borderColor = "#2563eb"}
+                  onFocus={e => e.target.style.borderColor = "#8B1A1A"}
                   onBlur={e => e.target.style.borderColor = "#e2e8f0"}
                 />
                 <button type="button" onClick={() => setShowPwd(!showPwd)}
@@ -209,12 +209,12 @@ export default function Login() {
               style={{
                 marginTop: 24,
                 width: "100%", padding: "13px 24px",
-                background: loading ? "#475569" : "linear-gradient(135deg,#1e3a8a,#2563eb)",
+                background: loading ? "#475569" : "linear-gradient(135deg,#8B1A1A,#C0392B)",
                 color: "#fff", border: "none", borderRadius: 10,
                 fontSize: "0.9375rem", fontWeight: 700, cursor: loading ? "not-allowed" : "pointer",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 fontFamily: "inherit", transition: "opacity 0.2s",
-                boxShadow: "0 4px 14px rgba(37,99,235,0.35)",
+                boxShadow: "0 4px 14px rgba(139,26,26,0.35)",
               }}
               onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.92"; }}
               onMouseLeave={e => { e.currentTarget.style.opacity = "1"; }}
@@ -248,7 +248,7 @@ export default function Login() {
               alignItems: "center", justifyContent: "center", gap: 8,
               transition: "all 0.15s",
             }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "#2563eb"; e.currentTarget.style.color = "#2563eb"; }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = "#8B1A1A"; e.currentTarget.style.color = "#8B1A1A"; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = "#e2e8f0"; e.currentTarget.style.color = "#0f172a"; }}
           >
             Create a free account <ArrowRight size={16} />
@@ -256,8 +256,8 @@ export default function Login() {
 
           <p style={{ textAlign: "center", fontSize: "0.8125rem", color: "#94a3b8", marginTop: 24 }}>
             By signing in you agree to our{" "}
-            <a href="#" style={{ color: "#2563eb", textDecoration: "none" }}>Terms</a>{" "}and{" "}
-            <a href="#" style={{ color: "#2563eb", textDecoration: "none" }}>Privacy Policy</a>.
+            <a href="#" style={{ color: "#8B1A1A", textDecoration: "none" }}>Terms</a>{" "}and{" "}
+            <a href="#" style={{ color: "#8B1A1A", textDecoration: "none" }}>Privacy Policy</a>.
           </p>
         </div>
       </div>
