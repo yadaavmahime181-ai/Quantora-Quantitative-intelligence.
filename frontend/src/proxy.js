@@ -1,5 +1,5 @@
 /**
- * src/middleware.js  — Next.js Edge Middleware
+ * src/proxy.js — Next.js request proxy (formerly middleware)
  * ─────────────────────────────────────────────────────────────────────────────
  * Runs on EVERY request before the page is rendered.
  * Protects all private routes by checking for a JWT token in:
@@ -16,8 +16,8 @@ import { NextResponse } from "next/server";
 const PUBLIC_PATHS = [
   "/login",
   "/signup",
-  "/idea-flow",
-  "/business-upload",
+  "/forgot-password",
+  "/reset-password",
 ];
 
 // Prefixes that are always public (static assets, Next internals, API)
@@ -29,7 +29,7 @@ const PUBLIC_PREFIXES = [
   "/public",
 ];
 
-export function middleware(request) {
+export function proxy(request) {
   const { pathname } = request.nextUrl;
 
   // ── 1. Always allow public prefixes ────────────────────────────────────────

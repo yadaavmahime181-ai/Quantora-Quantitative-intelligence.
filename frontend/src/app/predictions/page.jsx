@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import {
   TrendingUp, DollarSign, ShoppingBag, Package, Info,
   ChevronRight, Plus, Award,
@@ -46,12 +47,12 @@ function ConfidenceBadge({ evaln }) {
 
 export default function PredictionsPage() {
   const router = useRouter();
-  const { isDemo, hasMLData, mlAnalytics, selected } = useBusiness();
+  const { isDemo, hasMLData, mlAnalytics, selected, metrics } = useBusiness();
 
   if (isDemo || !hasMLData) return <EmptyState router={router} isDemo={isDemo} />;
 
   const fc = mlAnalytics?.mlResults?.insights?.demand_forecast;
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
 
   if (!fc?.available) {
     return (

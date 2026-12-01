@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import API from "@/config/api";
 import { Shuffle, Play, Info, TrendingUp, TrendingDown, Minus, Plus, Loader2 } from "lucide-react";
 
@@ -36,7 +37,7 @@ function Delta({ value, invert }) {
 
 export default function SimulatorPage() {
   const router = useRouter();
-  const { isDemo, selected } = useBusiness();
+  const { isDemo, selected, metrics } = useBusiness();
 
   const [inputs, setInputs] = useState({ priceChangePct: 0, discountPct: 0, marketingSpend: 0, costChangePct: 0, days: 30 });
   const [result, setResult] = useState(null);
@@ -44,7 +45,7 @@ export default function SimulatorPage() {
   const [error, setError] = useState("");
 
   const set = (k) => (v) => setInputs((p) => ({ ...p, [k]: v }));
-  const currency = result?.currency || selected?.currency || "USD";
+  const currency = result?.currency ? currencySymbol(result.currency) : resolveCurrency(metrics, selected);
   const fmt = (v) => v == null ? "—" : `${currency} ${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
   const run = async () => {

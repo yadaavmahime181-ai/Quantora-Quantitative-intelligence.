@@ -1,23 +1,39 @@
 "use client";
-import { useState } from "react";
-import { User, Lock, Bell, Building2, Users, CreditCard, Bot, Database, Plug, ChevronRight, Save, Eye, EyeOff } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { User, Lock, Bell, Building2, Users, CreditCard, Bot, Database, Plug, ChevronRight, Save, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import API from "@/config/api";
+import { useBusiness } from "@/context/BusinessContext";
+
+function useCurrentUser() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    try {
+      const res = await API.get("/auth/me");
+      setUser(res.data?.user || null);
+    } catch { setUser(null); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { user, loading, reload: load };
+}
 
 const TABS = [
-  { id: "account",       icon: User,      label: "Account" },
-  { id: "security",      icon: Lock,      label: "Security" },
-  { id: "notifications", icon: Bell,      label: "Notifications" },
-  { id: "organization",  icon: Building2, label: "Organization" },
-  { id: "team",          icon: Users,     label: "Team" },
-  { id: "subscription",  icon: CreditCard,label: "Subscription" },
-  { id: "ai",            icon: Bot,       label: "AI Preferences" },
-  { id: "data",          icon: Database,  label: "Data & Privacy" },
-  { id: "integrations",  icon: Plug,      label: "Integrations" },
+  { id: "account", icon: User, label: "Account" },
+  { id: "security", icon: Lock, label: "Security" },
+  { id: "notifications", icon: Bell, label: "Notifications" },
+  { id: "organization", icon: Building2, label: "Organization" },
+  { id: "team", icon: Users, label: "Team" },
+  { id: "subscription", icon: CreditCard, label: "Subscription" },
+  { id: "ai", icon: Bot, label: "AI Preferences" },
+  { id: "data", icon: Database, label: "Data & Privacy" },
+  { id: "integrations", icon: Plug, label: "Integrations" },
 ];
 
-function SaveBtn({ loading }) {
+function SaveBtn({ loading, onClick, saved }) {
   return (
-    <button className={`q-btn ${loading ? "q-btn-outline" : "q-btn-blue"} q-btn-sm`} style={{ gap: 6 }}>
-      {loading ? <><div className="q-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Saving...</> : <><Save size={14} /> Save Changes</>}
+    <button className={`q-btn ${loading ? "q-btn-outline" : "q-btn-blue"} q-btn-sm`} style={{ gap: 6 }} onClick={onClick} disabled={loading}>
+      {loading ? <><div className="q-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Saving...</> : saved ? <><CheckCircle2 size={14} /> Saved</> : <><Save size={14} /> Save Changes</>}
     </button>
   );
 }
@@ -46,23 +62,57 @@ function SectionHeader({ title, desc, action }) {
 }
 
 function AccountTab() {
-  const [name, setName]   = useState("Iqra Hussain");
-  const [email, setEmail] = useState("iqra@novamart.com");
-  const [phone, setPhone] = useState("+92 300 1234567");
-  const [tz, setTz]       = useState("Asia/Karachi");
+  const { user, loading, reload } = useCurrentUser();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [tz, setTz] = useState("Asia/Karachi");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState(null);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name || "");
+      setEmail(user.email || "");
+      setPhone(user.phone || "");
+      setTz(user.timezone || "Asia/Karachi");
+    }
+  }, [user]);
+
+  const save = async () => {
+    setSaving(true); setErr(null); setSaved(false);
+    try {
+      await API.put("/users/profile", { name, phone, timezone: tz });
+      setSaved(true);
+      await reload();
+      setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setErr(e.response?.data?.message || "Could not save changes.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><Loader2 size={26} className="q-spin" style={{ color: "var(--q-text-4)" }} /></div>;
+  }
 
   return (
     <div>
       <SectionHeader title="Account Settings" desc="Manage your personal information and preferences" />
+      {err && <div style={{ padding: "10px 14px", background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: 8, color: "#991B1B", fontSize: "0.85rem", marginBottom: 16 }}>{err}</div>}
       <FieldRow label="Full Name">
         <input className="q-input" value={name} onChange={e => setName(e.target.value)} style={{ maxWidth: 340 }} />
       </FieldRow>
       <FieldRow label="Email Address">
-        <input className="q-input" type="email" value={email} onChange={e => setEmail(e.target.value)} style={{ maxWidth: 340 }} />
-        <span className="q-badge q-badge-success" style={{ marginTop: 8, display: "inline-flex" }}>Verified</span>
+        <input className="q-input" type="email" value={email} disabled style={{ maxWidth: 340, opacity: 0.7 }} />
+        <span className={`q-badge ${user?.isVerified ? "q-badge-success" : "q-badge-warning"}`} style={{ marginTop: 8, display: "inline-flex" }}>
+          {user?.isVerified ? "Verified" : "Not verified"}
+        </span>
       </FieldRow>
       <FieldRow label="Phone Number">
-        <input className="q-input" value={phone} onChange={e => setPhone(e.target.value)} style={{ maxWidth: 240 }} />
+        <input className="q-input" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+92 300 0000000" style={{ maxWidth: 240 }} />
       </FieldRow>
       <FieldRow label="Timezone">
         <select className="q-input" value={tz} onChange={e => setTz(e.target.value)} style={{ maxWidth: 280 }}>
@@ -72,7 +122,7 @@ function AccountTab() {
           <option value="Europe/London">London (GMT)</option>
         </select>
       </FieldRow>
-      <SaveBtn />
+      <SaveBtn loading={saving} onClick={save} saved={saved} />
     </div>
   );
 }
@@ -85,12 +135,12 @@ function NotifTab() {
   const toggle = (k) => setPrefs(p => ({ ...p, [k]: !p[k] }));
 
   const items = [
-    { key: "emailNotifs",  label: "Email Notifications",    desc: "Receive all notifications via email" },
-    { key: "riskAlerts",   label: "Risk Alerts",            desc: "Notify when new risks are detected" },
-    { key: "opportunities",label: "Opportunity Alerts",     desc: "Notify when new opportunities are found" },
-    { key: "revenueAlerts",label: "Revenue Alerts",         desc: "Alert when revenue changes significantly" },
-    { key: "weeklyReport", label: "Weekly Business Brief",  desc: "Send weekly summary every Monday" },
-    { key: "aiInsights",   label: "AI Insights Digest",     desc: "Daily AI insights summary" },
+    { key: "emailNotifs", label: "Email Notifications", desc: "Receive all notifications via email" },
+    { key: "riskAlerts", label: "Risk Alerts", desc: "Notify when new risks are detected" },
+    { key: "opportunities", label: "Opportunity Alerts", desc: "Notify when new opportunities are found" },
+    { key: "revenueAlerts", label: "Revenue Alerts", desc: "Alert when revenue changes significantly" },
+    { key: "weeklyReport", label: "Weekly Business Brief", desc: "Send weekly summary every Monday" },
+    { key: "aiInsights", label: "AI Insights Digest", desc: "Daily AI insights summary" },
   ];
 
   return (
@@ -125,21 +175,28 @@ function NotifTab() {
 }
 
 function SubscriptionTab() {
+  const { user } = useCurrentUser();
+  const { businesses } = useBusiness();
+  const plan = user?.subscriptionType || "Free";
+  const bizCount = businesses?.length ?? 0;
+
   return (
     <div>
       <SectionHeader title="Subscription & Billing" desc="Manage your Quantora plan and usage" />
       <div style={{ padding: 24, background: "linear-gradient(135deg,#1e3a5f,#0f1f3d)", borderRadius: 16, marginBottom: 24, color: "#fff" }}>
         <div style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6, marginBottom: 12 }}>Current Plan</div>
-        <div style={{ fontSize: "1.75rem", fontWeight: 800, marginBottom: 4 }}>Free Plan</div>
-        <div style={{ opacity: 0.6, fontSize: "0.9rem", marginBottom: 20 }}>1 business · Basic analytics · 10 AI credits/month</div>
-        <button className="q-btn" style={{ background: "#8B1A1A", color: "#fff", gap: 6 }}>Upgrade to Pro — ₹2,999/mo</button>
+        <div style={{ fontSize: "1.75rem", fontWeight: 800, marginBottom: 4 }}>{plan} Plan</div>
+        <div style={{ opacity: 0.6, fontSize: "0.9rem", marginBottom: 20 }}>{bizCount} business{bizCount === 1 ? "" : "es"} · Basic analytics</div>
+        {plan === "Free" && (
+          <button className="q-btn" style={{ background: "#8B1A1A", color: "#fff", gap: 6 }}>Upgrade to Pro — ₹2,999/mo</button>
+        )}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginBottom: 24 }}>
         {[
-          { label: "AI Credits Used",      value: "7 / 10",   bar: 70 },
-          { label: "Businesses",           value: "1 / 1",    bar: 100 },
-          { label: "Storage Used",         value: "120 MB",   bar: 12 },
+          { label: "Businesses", value: `${bizCount} created`, bar: Math.min(100, bizCount * 20) },
+          { label: "Plan", value: plan, bar: plan === "Free" ? 33 : plan === "Pro" ? 66 : 100 },
+          { label: "Account Status", value: user?.isVerified ? "Verified" : "Unverified", bar: user?.isVerified ? 100 : 40 },
         ].map(({ label, value, bar }) => (
           <div key={label} className="q-card" style={{ padding: "16px 18px" }}>
             <div style={{ fontSize: "0.8rem", color: "var(--q-text-4)", marginBottom: 8 }}>{label}</div>
@@ -190,9 +247,9 @@ export default function SettingsPage() {
 
   const renderContent = () => {
     switch (tab) {
-      case "account":       return <AccountTab />;
+      case "account": return <AccountTab />;
       case "notifications": return <NotifTab />;
-      case "subscription":  return <SubscriptionTab />;
+      case "subscription": return <SubscriptionTab />;
       default:
         return (
           <div className="q-empty">

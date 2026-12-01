@@ -62,7 +62,7 @@ def handle_missing_values(data, missing_values):
 
         if (
             column in categorical_columns
-            and column != "order_id"
+            and column not in {"order_id", "customer", "time"}
         ):
             mode_value = cleaned_data[column].mode()
 

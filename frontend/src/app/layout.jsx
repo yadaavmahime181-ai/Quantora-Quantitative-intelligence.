@@ -4,17 +4,19 @@ import { useEffect, useState } from "react";
 import SessionWrapper from "@/components/SessionWrapper";
 import { useRouter, usePathname } from "next/navigation";
 import Providers from "./providers";
+import useMounted from "@/lib/useMounted";
 import Sidebar from "@/components/sidebar";
 import TopBar from "@/components/TopBar";
 
 const AUTH_PAGES = ["/login", "/signup", "/onboarding", "/forgot-password", "/reset-password", "/verify-email"];
-const PUBLIC_PAGES = ["/idea-flow", "/business-upload"];
+const PUBLIC_PAGES = [];
 
 export default function RootLayout({ children }) {
   const router   = useRouter();
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-  const [isOpen,  setIsOpen]  = useState(true);
+  const mounted = useMounted();
+  // Start collapsed on small screens so content gets the full width
+  const [isOpen,  setIsOpen]  = useState(() => typeof window === "undefined" || window.innerWidth >= 900);
 
   const isAuthPage   = AUTH_PAGES.some(p => pathname === p || pathname?.startsWith(p + "/"));
   const isPublicPage = PUBLIC_PAGES.some(p => pathname?.startsWith(p));
@@ -27,7 +29,6 @@ export default function RootLayout({ children }) {
   };
 
   useEffect(() => {
-    setMounted(true);
     const token = localStorage.getItem("accessToken") || localStorage.getItem("token");
     if (!token && !isAuthPage && !isPublicPage) {
       router.push("/login");
@@ -37,15 +38,15 @@ export default function RootLayout({ children }) {
       window.addEventListener("unhandledrejection", h);
       return () => window.removeEventListener("unhandledrejection", h);
     }
-  }, [pathname, router]);
+  }, [pathname, router, isAuthPage, isPublicPage]);
 
   const sidebarW = isOpen ? "var(--q-sidebar-w)" : "var(--q-sidebar-w-col)";
 
   return (
     <html lang="en">
       <head>
-        <title>Quantora — AI Business Decision Intelligence</title>
-        <meta name="description" content="Turn business data into better decisions. Diagnose. Predict. Simulate. Decide. Grow." />
+        <title>Quantora — Quantitative Intelligence</title>
+        <meta name="description" content="AI-powered business intelligence: evaluate new business ideas, grow an existing business, and analyse your data — with forecasts and actionable recommendations." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

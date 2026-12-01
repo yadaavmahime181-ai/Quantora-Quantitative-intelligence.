@@ -39,6 +39,8 @@ import DatasetUpload from "../models/datasetUpload.model.js";
 import MlResult from "../models/mlResult.model.js";
 import BusinessRecord from "../models/businessRecord.model.js";
 import BusinessImport from "../models/businessImport.model.js";
+import BusinessKpi from "../models/businessKpi.model.js";
+import IdeaProject from "../models/ideaProject.model.js";
 
 // ════════════════════════════════════════════════════════════
 // EXISTING ASSOCIATIONS (unchanged)
@@ -195,8 +197,17 @@ Business.hasMany(BusinessImport, { foreignKey: "businessId", as: "imports", onDe
 BusinessImport.belongsTo(Business, { foreignKey: "businessId", as: "business" });
 BusinessImport.belongsTo(DatasetUpload, { foreignKey: "datasetUploadId", as: "upload" });
 
+// Business ↔ KPI snapshots (one row per ML analysis run)
+Business.hasMany(BusinessKpi, { foreignKey: "businessId", as: "kpis", onDelete: "CASCADE" });
+BusinessKpi.belongsTo(Business, { foreignKey: "businessId", as: "business" });
+
+// User ↔ IdeaProjects (New Business feasibility reports)
+User.hasMany(IdeaProject, { foreignKey: "userId", as: "ideaProjects", onDelete: "CASCADE" });
+IdeaProject.belongsTo(User, { foreignKey: "userId", as: "user" });
+
 // ════════════════════════════════════════════════════════════
 export {
+  IdeaProject,
   // existing
   User, Business, BusinessMetric, Competitor,
   ExistingBusiness, Financial, MarketResearch,
@@ -208,5 +219,5 @@ export {
   Expense, Purchase, PurchaseItem,
   OnlineOrder, BusinessCompliance, DataSource, DataImport,
   DatasetUpload, MlResult,
-  BusinessRecord, BusinessImport,
+  BusinessRecord, BusinessImport, BusinessKpi,
 };

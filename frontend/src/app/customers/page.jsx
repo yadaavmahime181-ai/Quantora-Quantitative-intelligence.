@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import API from "@/config/api";
 import { Users, Repeat, Wallet, UserCheck, Plus, Info, Crown, Star, User } from "lucide-react";
 
@@ -14,22 +15,25 @@ const SEG_META = {
 
 export default function CustomersPage() {
   const router = useRouter();
-  const { isDemo, selected, hasMLData } = useBusiness();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const { isDemo, selected, hasMLData, metrics } = useBusiness();
+  // Result keyed by business id: switching business never shows stale data
+  const [result, setResult] = useState({ id: null, data: null });
+  const data = result.id === selected?.id ? result.data : null;
+  const loading = Boolean(selected?.id) && !isDemo && result.id !== selected?.id;
   const [segFilter, setSegFilter] = useState("All");
   const [search, setSearch] = useState("");
 
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
   const fmt = (v) => `${currency} ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
   useEffect(() => {
     if (!selected?.id || isDemo) return;
-    setLoading(true);
-    API.get(`/businesses/${selected.id}/customers`)
-      .then((res) => setData(res.data))
-      .catch(() => setData({ error: true }))
-      .finally(() => setLoading(false));
+    let alive = true;
+    const id = selected.id;
+    API.get(`/businesses/${id}/customers`)
+      .then((res) => alive && setResult({ id, data: res.data }))
+      .catch(() => alive && setResult({ id, data: { error: true } }));
+    return () => { alive = false; };
   }, [selected?.id, isDemo]);
 
   const customers = useMemo(() => {
@@ -59,7 +63,7 @@ export default function CustomersPage() {
     );
   }
 
-  const empty = !data || data.totalCustomers === 0;
+  const empty = !data || data.error || !data.totalCustomers;
 
   return (
     <div className="q-page-shell">
@@ -87,7 +91,7 @@ export default function CustomersPage() {
           {/* KPI strip */}
           <div className="q-kpi-grid" style={{ marginBottom: 24 }}>
             {[
-              { label: "Identified Customers", value: data.totalCustomers.toLocaleString(), icon: Users, color: "#7C3AED" },
+              { label: "Identified Customers", value: Number(data.totalCustomers || 0).toLocaleString(), icon: Users, color: "#7C3AED" },
               { label: "Repeat Rate", value: data.repeatRatePct != null ? `${data.repeatRatePct}%` : "—", icon: Repeat, color: "#059669" },
               { label: "Avg Orders / Customer", value: data.avgOrdersPerCustomer ?? "—", icon: UserCheck, color: "#2563EB" },
               { label: "Avg Spend / Customer", value: fmt(data.avgSpendPerCustomer), icon: Wallet, color: "#D97706" },

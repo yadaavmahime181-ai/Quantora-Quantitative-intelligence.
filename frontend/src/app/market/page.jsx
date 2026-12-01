@@ -8,19 +8,26 @@ import { Globe, MapPin, Store, RefreshCw, Info, Plus, Loader2, Navigation } from
 export default function MarketPage() {
   const router = useRouter();
   const { isDemo, selected } = useBusiness();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState({ id: null, data: null });
+  const [refreshing, setRefreshing] = useState(false);
+  const data = result.id === selected?.id ? result.data : null;
+  const loading = refreshing || (Boolean(selected?.id) && !isDemo && result.id !== selected?.id);
+
+  const fetchFor = (id) =>
+    API.get(`/businesses/${id}/competitors`, { timeout: 140000 })
+      .then((res) => setResult({ id, data: res.data }))
+      .catch((err) => setResult({ id, data: { error: err.response?.data?.message || err.message } }));
 
   const load = () => {
     if (!selected?.id || isDemo) return;
-    setLoading(true);
-    API.get(`/businesses/${selected.id}/competitors`, { timeout: 140000 })
-      .then((res) => setData(res.data))
-      .catch((err) => setData({ error: err.response?.data?.message || err.message }))
-      .finally(() => setLoading(false));
+    setRefreshing(true);
+    fetchFor(selected.id).finally(() => setRefreshing(false));
   };
 
-  useEffect(() => { load(); }, [selected?.id, isDemo]);
+  useEffect(() => {
+    if (!selected?.id || isDemo) return;
+    fetchFor(selected.id);
+  }, [selected?.id, isDemo]);
 
   if (isDemo || !selected?.id) {
     return (

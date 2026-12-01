@@ -10,6 +10,8 @@ import aiRoutes from "./routes/aiRouters.js";
 import existingBusinessRoutes from "./routes/existingBusiness.route.js";
 import onboardingRoutes from "./routes/onboarding.route.js";
 import mlRoutes from "./routes/ml.route.js";
+import ideaRoutes from "./routes/idea.route.js";
+import { assistantStatus } from "./controllers/assistant.controller.js";
 import { mlServiceHealth } from "./controllers/ml.controller.js";
 import redisClient from "./config/redis.js"; // initialises Redis on startup
 
@@ -27,6 +29,7 @@ const startServer = async () => {
     allowedHeaders: ["Content-Type", "Authorization"],
   }));
 
+  app.disable("x-powered-by");
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true }));
 
@@ -82,6 +85,8 @@ const startServer = async () => {
   app.use("/api/analysis", analysisRoutes);
   app.use("/api/existing-business", existingBusinessRoutes);
   app.use("/api/ai", aiRoutes);
+  app.use("/api/ideas", ideaRoutes);                // New Business feasibility projects
+  app.get("/api/assistant/status", assistantStatus); // AI analyst mode
 
   // ML service health check (public)
   app.get("/api/ml/health", mlServiceHealth);
@@ -106,13 +111,18 @@ const startServer = async () => {
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     console.error("[Server Error]:", err);
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal server error.";
+    let status = err.status || err.statusCode || 500;
+    let message = err.message || "Internal server error.";
+    if (err.code === "LIMIT_FILE_SIZE") {
+      status = 413;
+      message = `File is too large. Maximum size is ${process.env.MAX_FILE_SIZE_MB || 25} MB.`;
+    }
+    if (status >= 500 && process.env.NODE_ENV === "production") message = "Internal server error.";
     res.status(status).json({ success: false, message });
   });
 
   // ── 8. Start listening ──────────────────────────────────────────────────────
-  const PORT = process.env.PORT || 5000;
+  const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => {
     console.log(`\n[Quantora] 🚀 Server running on http://localhost:${PORT}`);
     console.log(`[Quantora] 🗄  Database  : PostgreSQL @ ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);

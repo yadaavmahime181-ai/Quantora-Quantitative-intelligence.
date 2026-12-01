@@ -120,6 +120,9 @@ export const storeRefreshToken = async (userId, refreshToken) => {
 // ── Validate refresh token against Redis store ───────────────────────────────
 export const validateRefreshToken = async (userId, refreshToken) => {
   try {
+    // Without Redis there is no server-side store; the JWT signature and
+    // expiry (verified by the caller) are the only checks available.
+    if (redisClient.status === "noop") return true;
     const stored = await redisClient.get(`rt:${userId}`);
     return stored === refreshToken;
   } catch (_) {

@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import { AlertTriangle, ArrowRight, Plus, TrendingDown, Activity, Package, Info } from "lucide-react";
 import { useMemo } from "react";
 
@@ -33,7 +34,7 @@ function RiskCard({ risk }) {
 
 export default function RisksPage() {
   const router = useRouter();
-  const { isDemo, hasMLData, mlAnalytics, selected } = useBusiness();
+  const { isDemo, hasMLData, mlAnalytics, selected, metrics } = useBusiness();
 
   const { risks, extras } = useMemo(() => {
     if (isDemo || !hasMLData) return { risks: [], extras: [] };
@@ -105,7 +106,7 @@ export default function RisksPage() {
     );
   }
 
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
 
   return (
     <div className="q-page-shell">

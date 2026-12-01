@@ -79,8 +79,13 @@ export const updateUserProfile = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    user.name  = req.body.name  || user.name;
+    user.name = req.body.name || user.name;
     user.email = req.body.email || user.email;
+    user.phone = req.body.phone !== undefined ? req.body.phone : user.phone;
+    user.company = req.body.company !== undefined ? req.body.company : user.company;
+    user.website = req.body.website !== undefined ? req.body.website : user.website;
+    user.bio = req.body.bio !== undefined ? req.body.bio : user.bio;
+    user.timezone = req.body.timezone !== undefined ? req.body.timezone : user.timezone;
 
     if (req.body.password) {
       const salt = await bcrypt.genSalt(10);

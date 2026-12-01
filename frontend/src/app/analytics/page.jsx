@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusiness } from "@/context/BusinessContext";
+import { resolveCurrency, currencySymbol } from "@/lib/currency";
 import API from "@/config/api";
 import {
   DollarSign, ShoppingBag, Users, TrendingUp, Plus, UploadCloud,
-  FileSpreadsheet, CheckCircle2, AlertCircle, Clock,
+  FileSpreadsheet, CheckCircle2, AlertCircle, Clock, RefreshCw,
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -14,12 +15,13 @@ import {
 
 export default function AnalyticsPage() {
   const router = useRouter();
-  const { isDemo, selected, hasMLData, mlAnalytics, refreshMLAnalytics } = useBusiness();
+  const { isDemo, selected, hasMLData, mlAnalytics, refreshMLAnalytics, metrics } = useBusiness();
   const [imports, setImports] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [reprocessing, setReprocessing] = useState(false);
   const [uploadMsg, setUploadMsg] = useState(null);
 
-  const currency = selected?.currency || "USD";
+  const currency = resolveCurrency(metrics, selected);
   const fmt = (v) => v == null ? "—" : `${currency} ${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
   const r = hasMLData ? mlAnalytics?.mlResults || {} : {};
@@ -56,6 +58,20 @@ export default function AnalyticsPage() {
     }
   };
 
+  const onReprocess = async () => {
+    if (!selected?.id) return;
+    setReprocessing(true); setUploadMsg(null);
+    try {
+      const res = await API.post(`/businesses/${selected.id}/ml-reprocess`, {}, { timeout: 300000 });
+      setUploadMsg({ ok: true, text: res.data?.message || "ML analytics regenerated." });
+      refreshMLAnalytics?.();
+    } catch (err) {
+      setUploadMsg({ ok: false, text: err.response?.data?.message || err.message || "Reprocessing failed." });
+    } finally {
+      setReprocessing(false);
+    }
+  };
+
   if (isDemo || !selected?.id) {
     return (
       <div className="q-page-shell">
@@ -88,10 +104,17 @@ export default function AnalyticsPage() {
             {mlAnalytics?.processedAt ? ` · last analysis ${new Date(mlAnalytics.processedAt).toLocaleString()}` : ""}
           </p>
         </div>
-        <label className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6, cursor: uploading ? "wait" : "pointer" }}>
-          <UploadCloud size={14} /> {uploading ? "Importing…" : "Import Data"}
-          <input type="file" accept=".csv,.xlsx,.xls" style={{ display: "none" }} onChange={onUpload} disabled={uploading} />
-        </label>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {(imports?.totalRecords ?? 0) > 0 && (
+            <button className="q-btn q-btn-outline q-btn-sm" style={{ gap: 6 }} onClick={onReprocess} disabled={reprocessing}>
+              <RefreshCw size={14} className={reprocessing ? "q-spin" : ""} /> {reprocessing ? "Analysing…" : "Re-run ML Analysis"}
+            </button>
+          )}
+          <label className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6, cursor: uploading ? "wait" : "pointer" }}>
+            <UploadCloud size={14} /> {uploading ? "Importing…" : "Import Data"}
+            <input type="file" accept=".csv,.xlsx,.xls" style={{ display: "none" }} onChange={onUpload} disabled={uploading} />
+          </label>
+        </div>
       </div>
 
       {uploadMsg && (
@@ -106,14 +129,25 @@ export default function AnalyticsPage() {
       {!hasMLData ? (
         <div className="q-card" style={{ padding: "48px 24px", textAlign: "center", maxWidth: 560, margin: "30px auto" }}>
           <FileSpreadsheet size={40} style={{ opacity: 0.25, marginBottom: 16 }} />
-          <h3 style={{ fontWeight: 700, fontSize: "1.1rem", marginBottom: 8 }}>No data imported yet</h3>
+          <h3 style={{ fontWeight: 700, fontSize: "1.1rem", marginBottom: 8 }}>
+            {(imports?.totalRecords ?? 0) > 0 ? "Data stored — analysis pending" : "No data imported yet"}
+          </h3>
           <p style={{ color: "var(--q-text-3)", fontSize: "0.87rem", lineHeight: 1.6, marginBottom: 20 }}>
-            Import a CSV/Excel sales file — records accumulate across uploads and every metric updates automatically.
+            {(imports?.totalRecords ?? 0) > 0
+              ? `${imports.totalRecords.toLocaleString()} records are stored. The ML analysis did not complete — re-run it now, or import another file.`
+              : "Import a CSV/Excel sales file — records accumulate across uploads and every metric updates automatically."}
           </p>
-          <label className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6, cursor: "pointer" }}>
-            <UploadCloud size={14} /> Import Your First File
-            <input type="file" accept=".csv,.xlsx,.xls" style={{ display: "none" }} onChange={onUpload} disabled={uploading} />
-          </label>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+            {(imports?.totalRecords ?? 0) > 0 && (
+              <button className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6 }} onClick={onReprocess} disabled={reprocessing}>
+                <RefreshCw size={14} className={reprocessing ? "q-spin" : ""} /> {reprocessing ? "Analysing…" : "Re-run ML Analysis"}
+              </button>
+            )}
+            <label className="q-btn q-btn-outline q-btn-sm" style={{ gap: 6, cursor: "pointer" }}>
+              <UploadCloud size={14} /> {(imports?.totalRecords ?? 0) > 0 ? "Import Another File" : "Import Your First File"}
+              <input type="file" accept=".csv,.xlsx,.xls" style={{ display: "none" }} onChange={onUpload} disabled={uploading} />
+            </label>
+          </div>
         </div>
       ) : (
         <>
