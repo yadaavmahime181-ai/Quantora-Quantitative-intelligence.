@@ -14,6 +14,14 @@ const COUNTRIES = [
   "Germany", "France", "Singapore", "Malaysia", "Other",
 ];
 
+/** Default currency per country (user can change it). */
+const COUNTRY_CURRENCY = {
+  India: "INR", "United States": "USD", "United Kingdom": "GBP", "United Arab Emirates": "AED",
+  "Saudi Arabia": "SAR", Pakistan: "PKR", Bangladesh: "BDT", Canada: "CAD", Australia: "AUD",
+  Germany: "EUR", France: "EUR", Singapore: "SGD", Malaysia: "MYR",
+};
+const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "PKR", "BDT", "CAD", "AUD", "SGD", "MYR"];
+
 const BUSINESS_TYPES = [
   { id: "Restaurant", label: "Restaurant", desc: "Restaurant, food service, cloud kitchen", icon: UtensilsCrossed },
   { id: "Cafe", label: "Cafe", desc: "Coffee shop, bakery, dessert bar", icon: Coffee },
@@ -39,7 +47,7 @@ export default function NewBusinessPage() {
   const { addBusiness, selectBusiness, refreshMLAnalytics } = useBusiness();
 
   const [step, setStep] = useState(1); // 1 = details, 2 = upload
-  const [form, setForm] = useState({ businessName: "", businessType: "", customType: "", city: "", state: "", country: "" });
+  const [form, setForm] = useState({ businessName: "", businessType: "", customType: "", city: "", state: "", country: "", currency: "INR" });
   const [created, setCreated] = useState(null);
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -68,7 +76,7 @@ export default function NewBusinessPage() {
         city: form.city || null,
         state: form.state || null,
         country: form.country || null,
-        currency: "INR",
+        currency: form.currency || "INR",
         stage: "Startup",
       };
       const res = await API.post("/businesses", payload);
@@ -98,7 +106,7 @@ export default function NewBusinessPage() {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 180000,
       });
-      setUploadResult(res.data?.summary || res.data);
+      setUploadResult({ ...(res.data?.summary || {}), importInfo: res.data?.import, notes: res.data?.fileNotes || [] });
       refreshMLAnalytics?.();
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Upload/processing failed.");
@@ -137,7 +145,7 @@ export default function NewBusinessPage() {
                 }}
               >
                 <input
-                  type="file" accept=".csv,.xlsx,.xls" style={{ display: "none" }}
+                  type="file" accept=".csv,.xlsx,.xls,.json,.zip,.tsv,.txt" style={{ display: "none" }}
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                 />
                 {file ? (
@@ -195,6 +203,12 @@ export default function NewBusinessPage() {
                 {uploadResult.cleaned_records != null && ` (${uploadResult.cleaned_records} after cleaning)`}.
                 Results are saved and will be waiting when you log in again.
               </p>
+              {uploadResult.notes?.length > 0 && <p style={{ fontSize: "0.8rem", color: "var(--q-text-3)", marginBottom: 14 }}>{uploadResult.notes.join(" ")}</p>}
+              {uploadResult.importInfo?.mapped === false && (
+                <div className="q-alert q-alert-warning" style={{ fontSize: "0.84rem", marginBottom: 16, textAlign: "left" }}>
+                  The file was analysed, but its rows couldn&apos;t be added to your history{uploadResult.importInfo.error ? ` (${uploadResult.importInfo.error})` : ""}. Make sure it has a date column and a sales / amount column.
+                </div>
+              )}
               <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
                 <button className="q-btn q-btn-primary q-btn-lg" style={{ gap: 8 }} onClick={() => router.push("/dashboard")}>
                   Go to Dashboard
@@ -285,7 +299,7 @@ export default function NewBusinessPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14, marginBottom: 24 }}>
           <div>
             <label style={labelStyle}>Country</label>
-            <select style={inputStyle} value={form.country} onChange={set("country")}>
+            <select style={inputStyle} value={form.country} onChange={(e) => { const country = e.target.value; setForm((p) => ({ ...p, country, currency: COUNTRY_CURRENCY[country] || p.currency })); }}>
               <option value="">Select…</option>
               {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -297,6 +311,12 @@ export default function NewBusinessPage() {
           <div>
             <label style={labelStyle}>City</label>
             <input style={inputStyle} placeholder="City" value={form.city} onChange={set("city")} />
+          </div>
+          <div>
+            <label style={labelStyle}>Currency</label>
+            <select style={inputStyle} value={form.currency} onChange={set("currency")} aria-label="Currency of your sales data">
+              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </div>
         </div>
 

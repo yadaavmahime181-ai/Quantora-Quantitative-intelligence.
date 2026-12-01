@@ -5,9 +5,11 @@ AI-powered business intelligence for entrepreneurs and small businesses. Quantor
 | Module | What it does | Where |
 |---|---|---|
 | **1. New Business Analysis** | Feasibility score, market data (World Bank), location & nearby-competitor analysis (OpenStreetMap), pricing intelligence, break-even, ROI, payback and 3 cash-flow scenarios, risk register, recommendations | `/idea-flow` → `/ideas/:id` |
-| **2. Existing Business Growth & Optimization** | Explainable health score, risk register, sales / product / inventory / marketing / customer / expense analysis, ROI & break-even, forecasts, comparisons, prioritised action plan | `/growth` |
-| **3. Data Analytics & Visualization** | Upload CSV / Excel (multi-sheet) / JSON → data-quality report, auto KPIs, interactive charts, margins, forecasts, STL trend decomposition, anomaly detection, filters | `/analytics/ml` |
-| **AI Business Analyst** | Chat that answers from your analysed data, tagging each answer as *data*, *prediction* or *estimate* | `/ai-doctor` |
+| **2. Existing Business Growth & Optimization** | Explainable health score, risk register, sales / product / inventory / marketing / customer / expense analysis, ROI & break-even, forecasts, comparisons, prioritised action plan, and the **Business check-up** (existing_business_analysis Modules 3-9: revenue, retention, marketing, products, operational efficiency, financial health, recommendation engine) | `/growth` |
+| **3. Data Analytics & Visualization** | Upload CSV / TSV / Excel (multi-sheet) / JSON, or a ZIP of these (Windows-1252 text and US/European date orders are detected) → data-quality report, auto KPIs, interactive charts, margins, forecasts, STL trend decomposition, anomaly detection, filters | `/analytics/ml` |
+| **AI Business Analyst** | Chat that answers from your analysed data, tagging each answer as *data*, *prediction* or *estimate* — full page plus a floating "Ask Quantora AI" panel on every page | `/ai-doctor` |
+| **Reports** | Printable / PDF reports generated from the latest analysis (business performance, risk & action plan, customers, data analytics, check-up) plus saved feasibility reports | `/reports` |
+| **Goals** | Targets for monthly revenue, margin, customers, repeat rate, AOV or health score, tracked against each analysis; revenue goals are checked against the forecast | `/goals` |
 
 ## Architecture
 

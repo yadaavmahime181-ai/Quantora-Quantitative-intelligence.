@@ -344,7 +344,7 @@ export default function Dashboard() {
       </div>
 
       {/* Health Score + Brief */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20, marginBottom: 28 }}>
         <HealthScore score={eff?.healthScore} breakdown={eff?.breakdown} />
 
         {/* Brief */}
@@ -563,7 +563,7 @@ export default function Dashboard() {
             <span className="q-badge q-badge-neutral">Generated from your data</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20 }}>
 
             {/* Best-selling items */}
             {(insights.best_selling_items || []).length > 0 && (
@@ -576,7 +576,7 @@ export default function Dashboard() {
                   {insights.best_selling_items.slice(0, 5).map((item, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: "var(--q-surface-2)", borderRadius: 8 }}>
                       <span style={{ width: 22, height: 22, borderRadius: 6, background: "#FEF3C7", color: "#D97706", fontSize: "0.72rem", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
-                      <span style={{ flex: 1, fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.product}{item.sku ? <span style={{ color: "var(--q-text-4)", fontWeight: 400, fontSize: "0.75rem" }}> · {item.sku}</span> : null}</span>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.product}{item.sku ? <span style={{ color: "var(--q-text-4)", fontWeight: 400, fontSize: "0.75rem" }}> · {item.sku}</span> : null}</span>
                       <span style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{item.orders} orders{item.quantity != null ? ` · ${item.quantity} qty` : ""}</span>
                       <span style={{ fontSize: "0.85rem", fontWeight: 700 }}>{currency} {Number(item.sales).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
                     </div>

@@ -53,3 +53,18 @@ def test_totals_match_raw_data(retail_bytes):
     raw = pd.read_csv(io.BytesIO(retail_bytes)).dropna(subset=["Sales"]).drop_duplicates()
     r = analyze_bytes(retail_bytes, "retail.csv")
     assert abs(r["summary"]["total_revenue"] - raw["Sales"].sum()) < 1
+
+
+def test_checkup_exposes_all_pipeline_modules(growth_bytes):
+    """The Business check-up tab shows Modules 3-9 of existing_business_analysis."""
+    out = analyze_bytes(growth_bytes, "growth.csv")
+    pl = out["pipelines"]["existing_business_analysis"]
+    assert pl["status"] == "ok"
+    assert len(pl["revenue"]["monthly_revenue"]) >= 12
+    assert pl["customers"]["new_customers_by_month"]
+    assert pl["marketing"]["roi_by_channel"]          # sample has channel + spend
+    assert pl["products"]["best_selling"] and pl["products"]["slow_moving"]
+    assert pl["operations"]["cost_ratio_by_category"]
+    assert pl["financial"]["monthly_profit"]
+    assert pl["recommendations"] is not None and pl["verdict"]
+    json.dumps(out)  # everything must be JSON-serialisable

@@ -90,7 +90,7 @@ export default function SimulatorPage() {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 380px) 1fr", gap: 24, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 24, alignItems: "start" }}>
         {/* Inputs */}
         <div className="q-card" style={{ padding: 24 }}>
           <h3 style={{ fontWeight: 700, fontSize: "0.95rem", marginBottom: 18 }}>Scenario Assumptions</h3>

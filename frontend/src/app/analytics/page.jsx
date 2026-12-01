@@ -174,7 +174,7 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Charts */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20, marginBottom: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20, marginBottom: 24 }}>
             {revenueChart.length > 0 && (
               <div className="q-card" style={{ padding: 20 }}>
                 <h3 style={{ fontWeight: 700, fontSize: "0.9rem", marginBottom: 14 }}>Monthly Revenue (full history)</h3>

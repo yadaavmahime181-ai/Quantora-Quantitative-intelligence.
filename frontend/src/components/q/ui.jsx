@@ -227,13 +227,13 @@ export function UploadDataset({ compact = false, onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [drag, setDrag] = useState(false);
-  const ACCEPT = ".csv,.xlsx,.xls,.json";
+  const ACCEPT = ".csv,.xlsx,.xls,.json,.zip,.tsv,.txt";
 
   const pick = (f) => {
     setMsg(null);
     if (!f) return;
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!ACCEPT.split(",").includes(ext)) return setMsg({ tone: "danger", text: "Please choose a CSV, Excel (.xlsx/.xls) or JSON file." });
+    if (!ACCEPT.split(",").includes(ext)) return setMsg({ tone: "danger", text: "Please choose a CSV, Excel (.xlsx/.xls), JSON or ZIP file." });
     if (f.size > 25 * 1024 * 1024) return setMsg({ tone: "danger", text: "File is larger than 25 MB." });
     setFile(f);
   };
@@ -247,7 +247,13 @@ export function UploadDataset({ compact = false, onDone }) {
       fd.append("file", file);
       const res = await API.post(`/businesses/${selected.id}/ml-upload`, fd, { timeout: 300000 });
       const imp = res.data?.import;
-      setMsg({ tone: "success", text: `Analysed ${res.data?.summary?.cleaned_records?.toLocaleString?.() ?? ""} records${imp?.newRows != null ? ` · ${imp.newRows} new, ${imp.updatedRows} updated` : ""}.` });
+      const notes = (res.data?.fileNotes || []).join(" ");
+      if (imp && imp.mapped === false) {
+        // The engine analysed the file, but rows couldn't be stored in history
+        setMsg({ tone: "warning", text: `Analysed the file, but its rows couldn't be added to your history${imp.error ? ` (${imp.error})` : ""} — pages built on stored records (Customers, Products, Predictions) may stay empty. Check that it has a date and a sales/amount column. ${notes}` });
+      } else {
+        setMsg({ tone: "success", text: `Analysed ${res.data?.summary?.cleaned_records?.toLocaleString?.() ?? ""} records${imp?.newRows != null ? ` · ${imp.newRows} new, ${imp.updatedRows} updated` : ""}.${notes ? ` ${notes}` : ""}` });
+      }
       setFile(null);
       refreshMetrics?.();
       onDone?.(res.data);
@@ -283,7 +289,7 @@ export function UploadDataset({ compact = false, onDone }) {
           <>
             <UploadCloud size={compact ? 22 : 30} color="var(--q-text-4)" style={{ marginBottom: 8 }} />
             <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>Drop your sales file here, or click to browse</div>
-            <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginTop: 4 }}>CSV, Excel (multi-sheet supported) or JSON · up to 25 MB · columns are detected automatically</div>
+            <div style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginTop: 4 }}>CSV, Excel (multi-sheet supported), JSON or a ZIP of these · up to 25 MB · columns are detected automatically</div>
           </>
         )}
       </div>

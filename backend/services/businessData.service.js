@@ -47,7 +47,7 @@ const ALIASES = {
   unitCost: ["unit cost", "unit_cost", "cost price", "cost per unit", "purchase price", "buying price"],
   profit: ["profit", "gross profit", "gross_profit", "net profit", "net_profit", "profit amount", "profit_amount", "margin amount"],
   paymentMethod: ["payment method", "payment_method", "payment", "payment mode", "payment_mode", "payment type", "pay mode"],
-  orderType: ["order type", "order_type", "order source", "order_source", "channel", "sales channel", "sales_channel", "fulfilment", "fulfillment", "service type", "order_mode", "dine in", "takeaway", "delivery"],
+  orderType: ["order type", "order_type", "order source", "order_source", "channel", "sales channel", "sales_channel", "fulfilment", "fulfillment", "service type", "order_mode", "dine in", "takeaway", "delivery", "ship mode", "shipping mode", "delivery mode"],
   orderStatus: ["order status", "order_status", "status", "payment status", "payment_status", "fulfilment status", "delivery status"],
   city: ["region", "region / location", "city", "town", "branch", "location", "store", "outlet", "restaurant", "venue", "area", "territory", "zone", "state"],
   marketingChannel: ["marketing channel", "marketing_channel", "acquisition channel", "traffic source", "lead source", "utm source", "source"],
@@ -73,10 +73,14 @@ for (const [canon, names] of Object.entries(ALIASES)) {
 export function parseUploadRows(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   if (ext === ".csv") {
+    // Sniff the separator from the header line (comma, semicolon or tab)
+    const head = fs.readFileSync(filePath, "utf8").slice(0, 4096).split(/\r?\n/)[0] || "";
+    const separator = [",", ";", "\t"].reduce((best, sep) =>
+      head.split(sep).length > head.split(best).length ? sep : best, ",");
     return new Promise((resolve, reject) => {
       const rows = [];
       fs.createReadStream(filePath)
-        .pipe(csv())
+        .pipe(csv({ separator, mapHeaders: ({ header }) => header.replace(/^\uFEFF/, "").trim() }))
         .on("data", (r) => rows.push(r))
         .on("end", () => resolve(rows))
         .on("error", reject);
@@ -147,7 +151,7 @@ const ymd = (d) =>
  * literally, Date objects (Excel cells) use their local calendar date, and
  * dd/mm/yyyy is assumed when the first part can't be a month.
  */
-function dateOnly(v) {
+function dateOnly(v, monthFirst = false) {
   if (v instanceof Date) return isNaN(v) ? null : ymd(v);
   // Excel serial date (days since 1899-12-30) — convert exactly, no timezone
   if (typeof v === "number" && v > 20000 && v < 80000) {
@@ -164,9 +168,9 @@ function dateOnly(v) {
   m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
   if (m) {
     let [a, b, y] = [+m[1], +m[2], m[3].length === 2 ? 2000 + +m[3] : +m[3]];
-    // Prefer day-first (common outside the US) unless that is impossible
+    // Column-level order (see detectMonthFirst); otherwise day-first unless impossible
     let dd = a, mm = b;
-    if (b > 12 && a <= 12) { dd = b; mm = a; }
+    if ((monthFirst && b <= 12) || (b > 12 && a <= 12)) { dd = b; mm = a; }
     const d2 = new Date(y, mm - 1, dd);
     return isNaN(d2) || d2.getMonth() !== mm - 1 ? null : ymd(d2);
   }
@@ -182,6 +186,22 @@ function timeOnly(v) {
   const h = +m[1], mi = +m[2], s = +(m[3] || 0);
   if (h > 23 || mi > 59 || s > 59) return null;
   return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/**
+ * Decide whether a column of a/b/yyyy dates is month-first (US style).
+ * Any value whose second part exceeds 12 proves month-first; any whose first
+ * part exceeds 12 proves day-first. Ties keep the day-first default.
+ */
+export function detectMonthFirst(values) {
+  let monthFirst = 0, dayFirst = 0;
+  for (const v of values) {
+    const m = typeof v === "string" && v.trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]\d{2,4}/);
+    if (!m) continue;
+    if (+m[2] > 12) monthFirst++;
+    else if (+m[1] > 12) dayFirst++;
+  }
+  return monthFirst > dayFirst;
 }
 
 /**
@@ -208,6 +228,9 @@ export function normalizeRows(rawRows) {
     }
   }
 
+  const dateCol = Object.keys(colToCanon).find((c) => colToCanon[c] === "orderDate");
+  const monthFirst = dateCol ? detectMonthFirst(rawRows.map((r) => r[dateCol])) : false;
+
   const records = [];
   for (const raw of rawRows) {
     const rec = {};
@@ -228,7 +251,7 @@ export function normalizeRows(rawRows) {
 
     records.push({
       orderId,
-      orderDate: dateOnly(rec.orderDate),
+      orderDate: dateOnly(rec.orderDate, monthFirst),
       orderTime: timeOnly(rec.orderTime),
       customerId: txt(rec.customerId),
       productId,

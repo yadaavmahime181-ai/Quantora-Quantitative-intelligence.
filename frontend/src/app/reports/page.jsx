@@ -1,121 +1,69 @@
 "use client";
-import { useState } from "react";
+/**
+ * Reports — generated on demand from the selected business's latest analysis
+ * (Module 2/3) and from saved idea evaluations (Module 1). Nothing here is
+ * placeholder content: a report only appears when its data exists.
+ */
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Download, Share2, RefreshCw, Plus, Clock, CheckCircle, AlertCircle, Loader } from "lucide-react";
-
-const REPORTS = [
-  { id: 1, title: "September 2026 — Monthly Business Review", type: "Monthly Review",   status: "Ready",      date: "Sep 30, 2026", pages: 18, size: "2.4 MB" },
-  { id: 2, title: "Q3 2026 — Quarterly Business Review",      type: "Quarterly Review", status: "Ready",      date: "Sep 30, 2026", pages: 34, size: "5.1 MB" },
-  { id: 3, title: "September 2026 — AI Insights Report",      type: "AI Insights",      status: "Ready",      date: "Sep 28, 2026", pages: 12, size: "1.8 MB" },
-  { id: 4, title: "September 2026 — Customer Intelligence",   type: "Customer Report",  status: "Ready",      date: "Sep 27, 2026", pages: 22, size: "3.2 MB" },
-  { id: 5, title: "October 2026 — Risk Assessment Report",    type: "Risk Report",      status: "Generating", date: "Oct 1, 2026",  pages: null, size: null },
-  { id: 6, title: "NovaMart Investor Readiness Report",       type: "Investor Report",  status: "Draft",      date: "Sep 25, 2026", pages: 28, size: null },
-];
-
-const REPORT_TYPES = [
-  { icon: "📊", label: "Monthly Review",   desc: "Full business performance review" },
-  { icon: "📈", label: "Quarterly Review", desc: "Comprehensive Q/Q analysis" },
-  { icon: "🤖", label: "AI Insights",      desc: "AI-detected patterns and recommendations" },
-  { icon: "👥", label: "Customer Report",  desc: "Customer intelligence and segmentation" },
-  { icon: "⚠️", label: "Risk Report",     desc: "Risk assessment and mitigation" },
-  { icon: "💼", label: "Investor Report",  desc: "Investor-ready business summary" },
-];
-
-const STATUS_META = {
-  Ready:      { icon: CheckCircle, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", label: "Ready" },
-  Generating: { icon: Loader,      color: "#475569", bg: "#F8FAFC", border: "#E2E8F0", label: "Generating" },
-  Draft:      { icon: AlertCircle, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", label: "Draft" },
-  Failed:     { icon: AlertCircle, color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", label: "Failed" },
-};
+import { FileText, ChevronRight, Lightbulb, Upload } from "lucide-react";
+import API from "@/config/api";
+import { useEngine, PageHeader, Card, Empty, Level } from "@/components/q/ui";
+import { REPORTS } from "@/lib/reports";
 
 export default function ReportsPage() {
   const router = useRouter();
-  const [generating, setGenerating] = useState(false);
+  const { engine: e, loading, selected } = useEngine();
+  const [ideas, setIdeas] = useState(null);
 
-  const generate = async () => {
-    setGenerating(true);
-    await new Promise(r => setTimeout(r, 2000));
-    setGenerating(false);
-    alert("Report generation started. It will be ready in a few minutes.");
-  };
+  useEffect(() => { API.get("/ideas").then((r) => setIdeas(r.data.projects || [])).catch(() => setIdeas([])); }, []);
 
+  const s = e?.summary;
   return (
     <div className="q-page-shell">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
-        <div>
-          <h1 className="q-page-title">Reports</h1>
-          <p className="q-page-subtitle">Generate, view, and share business reports · NovaMart</p>
-        </div>
-        <button onClick={generate} disabled={generating} className="q-btn q-btn-primary q-btn-sm" style={{ gap: 6 }}>
-          {generating ? <><div className="q-spinner" style={{ width: 14, height: 14, borderWidth: 2, borderTopColor: "#fff", borderColor: "rgba(255,255,255,0.3)" }} /> Generating...</> : <><Plus size={15} /> Generate Report</>}
-        </button>
-      </div>
+      <PageHeader icon={FileText} title="Reports" subtitle={selected ? `${selected.businessName}${s ? ` · data ${s.period_start} → ${s.period_end}` : ""} · generated from your latest analysis` : "Reports are generated from your analysed data"} />
 
-      {/* Report type cards */}
-      <div style={{ marginBottom: 28 }}>
-        <h2 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: 14 }}>Generate New Report</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 12 }}>
-          {REPORT_TYPES.map(({ icon, label, desc }) => (
-            <button
-              key={label}
-              onClick={generate}
-              style={{
-                background: "var(--q-surface)", border: "1px solid var(--q-border)", borderRadius: 12,
-                padding: "16px", textAlign: "left", cursor: "pointer", fontFamily: "inherit",
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--q-blue)"; e.currentTarget.style.boxShadow = "var(--q-shadow-md)"; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--q-border)"; e.currentTarget.style.boxShadow = "none"; }}
-            >
-              <div style={{ fontSize: "1.5rem", marginBottom: 8 }}>{icon}</div>
-              <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--q-text-1)", marginBottom: 3 }}>{label}</div>
-              <div style={{ fontSize: "0.8rem", color: "var(--q-text-4)" }}>{desc}</div>
+      <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: 12 }}>Business reports</h3>
+      {loading && !e ? (
+        <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><div className="q-spinner" style={{ width: 26, height: 26 }} /></div>
+      ) : !e ? (
+        <Empty icon={Upload} title="No analysis yet" desc="Upload your sales data and Quantora will build these reports from it." action={<button className="q-btn q-btn-primary q-btn-sm" onClick={() => router.push("/analytics/ml")}>Upload data</button>} />
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 14, marginBottom: 28 }}>
+          {REPORTS.map((r) => (
+            <button key={r.key} className="q-card q-card-hover" onClick={() => router.push(`/reports/${r.key}`)}
+              style={{ padding: 20, textAlign: "left", cursor: "pointer", fontFamily: "inherit", display: "flex", flexDirection: "column", gap: 8 }}>
+              <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--q-accent-subtle)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><FileText size={17} color="var(--q-accent)" /></span>
+              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--q-text-1)" }}>{r.title}</span>
+              <span style={{ fontSize: "0.8rem", color: "var(--q-text-3)", lineHeight: 1.5 }}>{r.desc}</span>
+              <span style={{ marginTop: "auto", fontSize: "0.8rem", fontWeight: 600, color: "var(--q-accent)", display: "inline-flex", alignItems: "center", gap: 4 }}>Open report <ChevronRight size={14} /></span>
             </button>
           ))}
         </div>
-      </div>
+      )}
 
-      {/* Report list */}
-      <div className="q-card">
-        <div style={{ padding: "18px 24px", borderBottom: "1px solid var(--q-border)" }}>
-          <h2 style={{ fontWeight: 700, fontSize: "1rem" }}>Your Reports</h2>
-        </div>
-        <div>
-          {REPORTS.map((report, i) => {
-            const meta = STATUS_META[report.status];
-            const StatusIcon = meta.icon;
-            return (
-              <div key={report.id} style={{ padding: "16px 24px", borderBottom: i < REPORTS.length - 1 ? "1px solid var(--q-border-subtle)" : "none", display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: "var(--q-surface-2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <FileText size={18} color="var(--q-text-3)" />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--q-text-1)", marginBottom: 4 }}>{report.title}</div>
-                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                    <span className="q-badge q-badge-neutral">{report.type}</span>
-                    <span style={{ fontSize: "0.8125rem", color: "var(--q-text-4)" }}>{report.date}</span>
-                    {report.pages && <span style={{ fontSize: "0.8125rem", color: "var(--q-text-4)" }}>{report.pages} pages</span>}
-                    {report.size && <span style={{ fontSize: "0.8125rem", color: "var(--q-text-4)" }}>{report.size}</span>}
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: meta.color, padding: "3px 10px", borderRadius: 100, background: meta.bg, border: `1px solid ${meta.border}`, display: "flex", alignItems: "center", gap: 5 }}>
-                    <StatusIcon size={12} className={report.status === "Generating" ? "q-pulse" : ""} />
-                    {meta.label}
-                  </span>
-                  {report.status === "Ready" && (
-                    <>
-                      <button className="q-btn q-btn-ghost q-btn-sm q-btn-icon" title="Download"><Download size={15} /></button>
-                      <button className="q-btn q-btn-ghost q-btn-sm q-btn-icon" title="Share"><Share2 size={15} /></button>
-                      <button className="q-btn q-btn-ghost q-btn-sm q-btn-icon" title="Regenerate"><RefreshCw size={15} /></button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <h3 style={{ fontSize: "0.95rem", fontWeight: 700, margin: "8px 0 12px" }}>New business feasibility reports</h3>
+      <Card pad={0}>
+        {ideas === null ? (
+          <div style={{ padding: 20, color: "var(--q-text-3)", fontSize: "0.85rem" }}>Loading…</div>
+        ) : ideas.length === 0 ? (
+          <div style={{ padding: 20, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ fontSize: "0.87rem", color: "var(--q-text-3)" }}>No idea evaluations yet. Test a new business idea to get a full feasibility report.</span>
+            <button className="q-btn q-btn-primary q-btn-sm" onClick={() => router.push("/idea-flow")}><Lightbulb size={14} /> Evaluate an idea</button>
+          </div>
+        ) : ideas.map((p, i) => (
+          <button key={p.id} onClick={() => router.push(`/ideas/${p.id}`)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "14px 20px", background: "none", border: "none", borderTop: i ? "1px solid var(--q-border-subtle)" : "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+            <Lightbulb size={18} color="var(--q-accent)" />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontWeight: 600, color: "var(--q-text-1)" }}>{p.title}</span>
+              <span style={{ fontSize: "0.78rem", color: "var(--q-text-4)" }}>{[p.businessType, p.location, new Date(p.updatedAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
+            </span>
+            {p.score != null && <span style={{ fontWeight: 700 }}>{p.score}/100</span>}
+            {p.verdict && <Level level={p.verdict} />}
+            <ChevronRight size={16} color="var(--q-text-4)" />
+          </button>
+        ))}
+      </Card>
     </div>
   );
 }

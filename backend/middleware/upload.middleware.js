@@ -14,13 +14,13 @@ const storage = multer.diskStorage({
     cb(null, `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${path.extname(file.originalname).toLowerCase()}`),
 });
 
-export const DATA_EXTS = [".csv", ".xlsx", ".xls", ".json"];
+export const DATA_EXTS = [".csv", ".xlsx", ".xls", ".json", ".zip", ".tsv", ".txt"];
 const ALLOWED_EXTS = [...DATA_EXTS, ".pdf", ".docx"];
 
 const fileFilter = (_req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   if (ALLOWED_EXTS.includes(ext)) return cb(null, true);
-  const err = new Error(`Unsupported file type '${ext || "unknown"}'. Upload CSV, Excel (.xlsx/.xls) or JSON data files.`);
+  const err = new Error(`Unsupported file type '${ext || "unknown"}'. Upload CSV, Excel (.xlsx/.xls), JSON or ZIP data files.`);
   err.status = 415;
   cb(err, false);
 };

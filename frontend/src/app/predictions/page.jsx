@@ -185,7 +185,7 @@ export default function PredictionsPage() {
           <p style={{ fontSize: "0.78rem", color: "var(--q-text-4)", marginBottom: 16 }}>
             Predicted units per {freqLabel} for your top items by volume — use for purchasing &amp; prep planning.
           </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 16 }}>
             {fc.item_demand_forecast.map((item) => {
               const chartData = [
                 ...(item.history || []).slice(-14).map((h) => ({ period: h.period, actual: h.actual, forecast: null })),

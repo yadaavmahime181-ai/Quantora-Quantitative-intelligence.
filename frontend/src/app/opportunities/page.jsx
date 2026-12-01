@@ -37,7 +37,7 @@ function Section({ title, items, kind, empty }) {
       {items.length === 0 ? (
         <div className="q-card" style={{ padding: "24px", textAlign: "center", color: "var(--q-text-4)", fontSize: "0.85rem" }}>{empty}</div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))", gap: 14 }}>
           {items.map((it, i) => <Card key={i} item={it} kind={kind} />)}
         </div>
       )}

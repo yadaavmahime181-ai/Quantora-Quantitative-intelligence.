@@ -8,6 +8,7 @@ import {
   Users, Package, Flag, Globe,
   Bell, User, Settings, LogOut, ChevronLeft, ChevronRight,
   ChevronDown, Sparkles,
+  FileText,
 } from "lucide-react";
 
 const NAV = [
@@ -40,6 +41,7 @@ const NAV = [
       { icon: Shuffle, label: "Decision Simulator", path: "/simulator" },
       { icon: Globe, label: "Market Intelligence", path: "/market" },
       { icon: Flag, label: "Goals", path: "/goals" },
+      { icon: FileText, label: "Reports", path: "/reports" },
     ]
   },
 ];
@@ -55,7 +57,11 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   const pathname = usePathname();
   const { selected, businesses, selectBusiness } = useBusiness();
 
-  const go = (path) => router.push(path);
+  const go = (path) => {
+    router.push(path);
+    // On phones the menu slides over the page — close it after navigating
+    if (typeof window !== "undefined" && window.innerWidth < 900) setIsOpen(false);
+  };
   const isActive = (path, item = {}) => {
     if (item.exact) return pathname === path;
     const prefixes = item.match || [path];
@@ -79,7 +85,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
   return (
     <aside
-      className="q-sidebar"
+      className={`q-sidebar${isOpen ? " q-sidebar-open" : ""}`}
       style={{ width: isOpen ? "var(--q-sidebar-w)" : "var(--q-sidebar-w-col)" }}
     >
       {/* Logo + Toggle */}

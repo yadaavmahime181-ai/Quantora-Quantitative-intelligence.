@@ -13,8 +13,9 @@ import {
 } from "recharts";
 import {
   TrendingUp, Activity, AlertTriangle, ShoppingBag, Package, Megaphone, Receipt, Landmark, LineChart as LineIcon,
-  GitCompare, ListChecks, Bot, RefreshCw, Upload, CheckCircle2, XCircle, Target,
+  GitCompare, ListChecks, Bot, RefreshCw, Upload, CheckCircle2, XCircle, Target, Stethoscope,
 } from "lucide-react";
+import CheckUp from "@/components/q/CheckUp";
 import {
   PageHeader, Card, Grid, Stat, Tabs, Level, KindTag, ScoreRing, Bar, Empty, Note, DataTable, NoAnalysis,
   UploadDataset, useEngine, useMoney, fmtPct, fmtSigned, fmtNum, CHART,
@@ -24,6 +25,7 @@ import { Delta, BreakdownTable, ForecastChart, tip } from "@/components/q/blocks
 
 const TABS = [
   { key: "overview", label: "Health", icon: Activity },
+  { key: "checkup", label: "Business check-up", icon: Stethoscope },
   { key: "actions", label: "Action plan", icon: ListChecks },
   { key: "risks", label: "Risks", icon: AlertTriangle },
   { key: "sales", label: "Sales", icon: TrendingUp },
@@ -91,6 +93,7 @@ export default function GrowthPage() {
       <Tabs tabs={TABS.map((t) => (t.key === "risks" ? { ...t, count: e.risks?.items?.length } : t.key === "actions" ? { ...t, count: e.actions?.length } : t))} active={tab} onChange={setTab} />
 
       {tab === "overview" && <Overview e={e} money={money} setTab={setTab} />}
+      {tab === "checkup" && <CheckUp e={e} money={money} />}
       {tab === "actions" && <Actions e={e} />}
       {tab === "risks" && <Risks e={e} />}
       {tab === "sales" && <Sales e={e} money={money} />}

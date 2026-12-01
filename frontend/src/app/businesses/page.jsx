@@ -215,7 +215,7 @@ export default function BusinessesPage() {
             </button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))", gap: 20 }}>
             {businesses.map(biz => (
               <BusinessCard key={biz.id} biz={biz} onSelect={handleSelect} router={router} onEdit={openEdit} />
             ))}
@@ -248,7 +248,7 @@ export default function BusinessesPage() {
       {businesses.length > 0 && (
         <div className="q-card" style={{ padding: 24 }}>
           <h3 style={{ fontWeight: 700, fontSize: "0.9375rem", marginBottom: 20 }}>Portfolio Overview</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))", gap: 16 }}>
             {[
               { label: "Total Businesses", value: String(businesses.length), icon: Building2, color: ACCENT },
               { label: "Business Types", value: String(new Set(businesses.map(b => typeMeta(b).label.toLowerCase())).size), icon: Shapes, color: ACCENT },

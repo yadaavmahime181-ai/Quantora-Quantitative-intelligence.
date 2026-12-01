@@ -14,6 +14,10 @@ const SYMBOLS = {
   SAR: "SAR ",
   PKR: "Rs ",
   BDT: "৳",
+  CAD: "C$",
+  AUD: "A$",
+  SGD: "S$",
+  MYR: "RM ",
 };
 
 export function resolveCurrencyCode(metrics, selected) {

@@ -7,6 +7,7 @@ import Providers from "./providers";
 import useMounted from "@/lib/useMounted";
 import Sidebar from "@/components/sidebar";
 import TopBar from "@/components/TopBar";
+import ChatWidget from "@/components/q/ChatWidget";
 
 const AUTH_PAGES = ["/login", "/signup", "/onboarding", "/forgot-password", "/reset-password", "/verify-email"];
 const PUBLIC_PAGES = [];
@@ -63,21 +64,24 @@ export default function RootLayout({ children }) {
             ) : (
               /* ── APP SHELL ── */
               <div style={{ display: "flex", minHeight: "100vh" }}>
-                <Sidebar isOpen={isOpen} setIsOpen={setIsOpen} />
-                <div style={{
+                <div className="q-no-print"><Sidebar isOpen={isOpen} setIsOpen={setIsOpen} /></div>
+                {isOpen && <div className="q-sidebar-backdrop" onClick={() => setIsOpen(false)} aria-hidden="true" />}
+                <div className="q-app-content" style={{
                   marginLeft: sidebarW,
                   flex: 1,
+                  minWidth: 0,
                   minHeight: "100vh",
                   display: "flex",
                   flexDirection: "column",
                   transition: "margin-left 300ms cubic-bezier(0.4,0,0.2,1)",
                   background: "var(--q-bg)",
                 }}>
-                  <TopBar />
+                  <TopBar onMenu={() => setIsOpen(true)} />
                   <main style={{ flex: 1, overflowY: "auto" }}>
                     {children}
                   </main>
                 </div>
+                <ChatWidget />
               </div>
             )}
           </Providers>
